@@ -10,7 +10,7 @@ export type { InputProps } from './Input';
 export { Chip } from './Chip';
 export type { ChipProps } from './Chip';
 
-export { Toast, ToastProvider, useToast, ToastContext } from './Toast';
+export { Toast, ToastHost, ToastProvider, useToast, ToastContext } from './Toast';
 export type {
   ToastProps,
   ToastVariant,

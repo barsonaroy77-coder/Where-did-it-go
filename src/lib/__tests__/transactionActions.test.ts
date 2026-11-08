@@ -33,7 +33,7 @@ describe('transactionActions - deleteWithUndo', () => {
     categoryId = catRes.ok ? catRes.value.id : '';
   });
 
-  it('soft-deletes transaction and shows toast with Undo action for 5 seconds', async () => {
+  it('undo inside the window restores transaction and removes pending delete entry', async () => {
     const txRes = await createTransaction(db, {
       type: 'expense',
       amount: 450,
@@ -64,7 +64,14 @@ describe('transactionActions - deleteWithUndo', () => {
     const afterDelete = await getTransaction(db, txId);
     expect(afterDelete).toBeNull();
 
-    // Verify Toast parameters
+    // Verify outbox has a pending delete entry
+    const outboxAfterDelete = await db.getAllAsync(
+      "SELECT * FROM outbox WHERE entity_id = ? AND op = 'delete';",
+      [txId]
+    );
+    expect(outboxAfterDelete).toHaveLength(1);
+
+    // Verify Toast parameters (5000ms, "Deleted", action "Undo")
     expect(mockToast.showToast).toHaveBeenCalledTimes(1);
     const toast = toastCalls[0];
     expect(toast.message).toBe('Deleted');
@@ -72,17 +79,24 @@ describe('transactionActions - deleteWithUndo', () => {
     expect(toast.action).toBeDefined();
     expect(toast.action?.label).toBe('Undo');
 
-    // Trigger Undo
+    // Trigger Undo inside the window
     await toast.action?.onPress();
 
-    // Verify transaction is restored
+    // Verify transaction is restored and visible
     const afterRestore = await getTransaction(db, txId);
     expect(afterRestore).not.toBeNull();
     expect(afterRestore?.id).toBe(txId);
     expect(afterRestore?.deleted_at).toBeNull();
+
+    // Verify pending delete entry in outbox is gone
+    const outboxAfterRestore = await db.getAllAsync(
+      'SELECT * FROM outbox WHERE entity_id = ?;',
+      [txId]
+    );
+    expect(outboxAfterRestore).toHaveLength(0);
   });
 
-  it('shows error toast when undo is attempted after outbox delete is in-flight (Too late to undo)', async () => {
+  it('shows "Too late to undo" and does not restore when outbox delete is in-flight', async () => {
     const txRes = await createTransaction(db, {
       type: 'expense',
       amount: 1200,
@@ -116,10 +130,55 @@ describe('transactionActions - deleteWithUndo', () => {
     const undoAction = toastCalls[0].action;
     await undoAction?.onPress();
 
-    // Verify second toast announces "Too late to undo"
+    // Verify error toast announces "Too late to undo"
     expect(mockToast.showToast).toHaveBeenCalledTimes(2);
     expect(toastCalls[1].message).toBe('Too late to undo');
     expect(toastCalls[1].variant).toBe('error');
+
+    // Verify transaction was NOT restored
+    const afterFailedRestore = await getTransaction(db, txId);
+    expect(afterFailedRestore).toBeNull();
+  });
+
+  it('shows "Too late to undo" and does not restore when delete mutation was already sent to server', async () => {
+    const txRes = await createTransaction(db, {
+      type: 'expense',
+      amount: 1500,
+      category_id: categoryId,
+      date: '2026-11-08',
+    });
+    const txId = txRes.ok ? txRes.value.id : '';
+
+    // Mark as synced first so soft delete creates a pending delete mutation
+    await db.runAsync("UPDATE transactions SET sync_state = 'synced', version = 2 WHERE id = ?;", [txId]);
+    await db.runAsync('DELETE FROM outbox WHERE entity_id = ?;', [txId]);
+
+    const toastCalls: ToastOptions[] = [];
+    const mockToast = {
+      showToast: jest.fn((opts: ToastOptions | string) => {
+        if (typeof opts !== 'string') {
+          toastCalls.push(opts);
+        }
+      }),
+    };
+
+    await deleteWithUndo(db, txId, mockToast);
+
+    // Simulate entry already sent to server and pruned from local outbox
+    await db.runAsync('DELETE FROM outbox WHERE entity_id = ?;', [txId]);
+
+    // Tap Undo
+    const undoAction = toastCalls[0].action;
+    await undoAction?.onPress();
+
+    // Verify error toast
+    expect(mockToast.showToast).toHaveBeenCalledTimes(2);
+    expect(toastCalls[1].message).toBe('Too late to undo');
+    expect(toastCalls[1].variant).toBe('error');
+
+    // Verify transaction remains deleted
+    const afterFailedRestore = await getTransaction(db, txId);
+    expect(afterFailedRestore).toBeNull();
   });
 
   it('returns false and shows error toast if deletion fails', async () => {

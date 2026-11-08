@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams, Stack } from 'expo-router';
 import { useDatabase } from '@/db';
@@ -15,12 +15,13 @@ export default function EditModalRoute() {
 
   const [transaction, setTransaction] = useState<TransactionRow | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
+  const hasLoadedRef = useRef(false);
 
   useEffect(() => {
     let isMounted = true;
 
     async function load() {
-      if (!isReady || !db || !id) {
+      if (!isReady || !db || !id || hasLoadedRef.current) {
         return;
       }
 
@@ -37,6 +38,7 @@ export default function EditModalRoute() {
           return;
         }
 
+        hasLoadedRef.current = true;
         setTransaction(tx);
         setLoading(false);
       } catch {

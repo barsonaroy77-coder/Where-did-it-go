@@ -3,6 +3,7 @@ import React, {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from 'react';
@@ -71,6 +72,7 @@ export interface ToastOptions {
 export interface ToastContextValue {
   showToast: (options: ToastOptions | string) => void;
   hideToast: () => void;
+  toast?: ToastOptions | null;
 }
 
 const DEFAULT_DURATION_MS = 5000;
@@ -257,6 +259,46 @@ export const Toast: React.FC<ToastProps> = ({
 export const ToastContext = createContext<ToastContextValue | null>(null);
 
 /**
+ * Host component mounted at the application root layout to render active toast banners.
+ * Positioned above every route and modal layer with safe area offsets.
+ */
+export const ToastHost: React.FC = () => {
+  const context = useContext(ToastContext);
+  const insets = useSafeAreaInsets();
+
+  if (!context || !context.toast) {
+    return null;
+  }
+
+  const { toast, hideToast } = context;
+  const position = toast.position ?? 'bottom';
+  const positionStyle: ViewStyle =
+    position === 'top'
+      ? { top: (insets?.top ?? 0) + spacing.md }
+      : { bottom: (insets?.bottom ?? 0) + spacing.md };
+
+  return (
+    <View
+      pointerEvents="box-none"
+      style={[styles.providerOverlay, positionStyle]}
+    >
+      <Toast
+        key={toast.id}
+        message={toast.message}
+        variant={toast.variant}
+        action={toast.action}
+        duration={toast.duration}
+        position={position}
+        onDismiss={() => {
+          toast.onDismiss?.();
+          hideToast();
+        }}
+      />
+    </View>
+  );
+};
+
+/**
  * Provider wrapping the application to manage toast banners imperatively.
  */
 export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({
@@ -285,36 +327,14 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({
     setToast(null);
   }, []);
 
-  const insets = useSafeAreaInsets();
-
-  const position = toast?.position ?? 'bottom';
-  const positionStyle: ViewStyle =
-    position === 'top'
-      ? { top: (insets?.top ?? 0) + spacing.md }
-      : { bottom: (insets?.bottom ?? 0) + spacing.md };
+  const value = useMemo<ToastContextValue>(
+    () => ({ showToast, hideToast, toast }),
+    [showToast, hideToast, toast]
+  );
 
   return (
-    <ToastContext.Provider value={{ showToast, hideToast }}>
+    <ToastContext.Provider value={value}>
       {children}
-      {toast ? (
-        <View
-          pointerEvents="box-none"
-          style={[styles.providerOverlay, positionStyle]}
-        >
-          <Toast
-            key={toast.id}
-            message={toast.message}
-            variant={toast.variant}
-            action={toast.action}
-            duration={toast.duration}
-            position={position}
-            onDismiss={() => {
-              toast.onDismiss?.();
-              hideToast();
-            }}
-          />
-        </View>
-      ) : null}
     </ToastContext.Provider>
   );
 };
@@ -335,7 +355,8 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: spacing.md,
     right: spacing.md,
-    zIndex: 9999,
+    zIndex: 99999,
+    elevation: 99999,
     alignItems: 'center',
   },
   wrapper: {

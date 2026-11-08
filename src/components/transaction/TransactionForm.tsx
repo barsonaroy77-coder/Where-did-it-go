@@ -275,31 +275,18 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
   const handleDelete = async () => {
     if (!db || !initialTransaction || isDeleting) return;
 
-    Alert.alert(
-      'Delete transaction',
-      'Are you sure you want to delete this transaction?',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: async () => {
-            setIsDeleting(true);
-            try {
-              const success = await deleteWithUndo(db, initialTransaction.id, toast);
-              if (success) {
-                onSuccess();
-              } else {
-                setIsDeleting(false);
-              }
-            } catch {
-              setIsDeleting(false);
-              toast.showToast({ message: 'Failed to delete transaction', variant: 'error' });
-            }
-          },
-        },
-      ]
-    );
+    setIsDeleting(true);
+    try {
+      const success = await deleteWithUndo(db, initialTransaction.id, toast);
+      if (success) {
+        onSuccess();
+      } else {
+        setIsDeleting(false);
+      }
+    } catch {
+      setIsDeleting(false);
+      toast.showToast({ message: 'Failed to delete transaction', variant: 'error' });
+    }
   };
 
   // Save button title and color calculation
