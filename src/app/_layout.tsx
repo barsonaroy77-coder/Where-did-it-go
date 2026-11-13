@@ -1,5 +1,4 @@
 import { useEffect } from 'react';
-import { StyleSheet, View } from 'react-native';
 import {
   useFonts,
   SpaceGrotesk_400Regular,
@@ -9,7 +8,7 @@ import {
 import * as SplashScreen from 'expo-splash-screen';
 import { Stack, ThemeProvider } from 'expo-router';
 import { navigationTheme, colors } from '@/theme';
-import { ToastHost, ToastProvider } from '@/components';
+import { ToastProvider } from '@/components';
 import { AuthProvider, useAuth } from '@/hooks/useAuth';
 import { DatabaseProvider, useDatabase } from '@/db';
 import { MonthProvider } from '@/lib/MonthProvider';
@@ -166,10 +165,7 @@ export default function RootLayout() {
         <AuthProvider>
           <DatabaseProvider>
             <MonthProvider>
-              <View style={styles.rootContainer}>
-                <RootNavigator fontsLoaded={isFontReady} />
-                <ToastHost />
-              </View>
+              <RootNavigator fontsLoaded={isFontReady} />
             </MonthProvider>
           </DatabaseProvider>
         </AuthProvider>
@@ -177,10 +173,3 @@ export default function RootLayout() {
     </ThemeProvider>
   );
 }
-
-const styles = StyleSheet.create({
-  rootContainer: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-});

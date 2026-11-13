@@ -72,7 +72,6 @@ export interface ToastOptions {
 export interface ToastContextValue {
   showToast: (options: ToastOptions | string) => void;
   hideToast: () => void;
-  toast?: ToastOptions | null;
 }
 
 const DEFAULT_DURATION_MS = 5000;
@@ -258,19 +257,22 @@ export const Toast: React.FC<ToastProps> = ({
 
 export const ToastContext = createContext<ToastContextValue | null>(null);
 
+export interface ToastHostProps {
+  toast?: ToastOptions | null;
+  onDismiss?: () => void;
+}
+
 /**
- * Host component mounted at the application root layout to render active toast banners.
+ * Host component mounted by ToastProvider to render active toast banners.
  * Positioned above every route and modal layer with safe area offsets.
  */
-export const ToastHost: React.FC = () => {
-  const context = useContext(ToastContext);
+export const ToastHost: React.FC<ToastHostProps> = ({ toast, onDismiss }) => {
   const insets = useSafeAreaInsets();
 
-  if (!context || !context.toast) {
+  if (!toast) {
     return null;
   }
 
-  const { toast, hideToast } = context;
   const position = toast.position ?? 'bottom';
   const positionStyle: ViewStyle =
     position === 'top'
@@ -291,7 +293,7 @@ export const ToastHost: React.FC = () => {
         position={position}
         onDismiss={() => {
           toast.onDismiss?.();
-          hideToast();
+          onDismiss?.();
         }}
       />
     </View>
@@ -328,13 +330,14 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({
   }, []);
 
   const value = useMemo<ToastContextValue>(
-    () => ({ showToast, hideToast, toast }),
-    [showToast, hideToast, toast]
+    () => ({ showToast, hideToast }),
+    [showToast, hideToast]
   );
 
   return (
     <ToastContext.Provider value={value}>
       {children}
+      <ToastHost toast={toast} onDismiss={hideToast} />
     </ToastContext.Provider>
   );
 };
