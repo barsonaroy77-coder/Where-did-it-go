@@ -450,3 +450,405 @@ export const SquiggleUnderline: React.FC<SquiggleProps> = ({
     />
   </Svg>
 );
+
+/**
+ * Search (magnifying glass) icon.
+ */
+export const SearchIcon: React.FC<IconProps> = ({
+  size = DEFAULT_SIZE,
+  color = DEFAULT_COLOR,
+  strokeWidth = DEFAULT_STROKE_WIDTH,
+  ...props
+}) => (
+  <Svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke={color}
+    strokeWidth={strokeWidth}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    {...props}
+  >
+    <Path d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16z" />
+    <Path d="M21 21l-4.35-4.35" />
+  </Svg>
+);
+
+/**
+ * Filter (sliders) icon.
+ */
+export const FilterIcon: React.FC<IconProps> = ({
+  size = DEFAULT_SIZE,
+  color = DEFAULT_COLOR,
+  strokeWidth = DEFAULT_STROKE_WIDTH,
+  ...props
+}) => (
+  <Svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke={color}
+    strokeWidth={strokeWidth}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    {...props}
+  >
+    <Path d="M4 21v-7" />
+    <Path d="M4 10V3" />
+    <Path d="M12 21v-9" />
+    <Path d="M12 8V3" />
+    <Path d="M20 21v-5" />
+    <Path d="M20 12V3" />
+    <Path d="M1 14h6" />
+    <Path d="M9 8h6" />
+    <Path d="M17 16h6" />
+  </Svg>
+);
+
+/**
+ * Trash (delete) icon.
+ */
+export const TrashIcon: React.FC<IconProps> = ({
+  size = DEFAULT_SIZE,
+  color = DEFAULT_COLOR,
+  strokeWidth = DEFAULT_STROKE_WIDTH,
+  ...props
+}) => (
+  <Svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke={color}
+    strokeWidth={strokeWidth}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    {...props}
+  >
+    <Path d="M3 6h18" />
+    <Path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+    <Path d="M10 11v6" />
+    <Path d="M14 11v6" />
+  </Svg>
+);
+
+/**
+ * X (close/remove) icon.
+ */
+export const XIcon: React.FC<IconProps> = ({
+  size = DEFAULT_SIZE,
+  color = DEFAULT_COLOR,
+  strokeWidth = DEFAULT_STROKE_WIDTH,
+  ...props
+}) => (
+  <Svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke={color}
+    strokeWidth={strokeWidth}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    {...props}
+  >
+    <Path d="M18 6L6 18" />
+    <Path d="M6 6l12 12" />
+  </Svg>
+);
+
+/**
+ * Utensils / cutlery icon.
+ */
+export const UtensilsIcon: React.FC<IconProps> = ({
+  size = DEFAULT_SIZE,
+  color = DEFAULT_COLOR,
+  strokeWidth = DEFAULT_STROKE_WIDTH,
+  ...props
+}) => (
+  <Svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke={color}
+    strokeWidth={strokeWidth}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    {...props}
+  >
+    <Path d="M18 2v6a3 3 0 0 1-3 3 3 3 0 0 1-3-3V2" />
+    <Path d="M15 11v11" />
+    <Path d="M6 2v7a2 2 0 0 0 2 2h0a2 2 0 0 0 2-2V2" />
+    <Path d="M8 11v11" />
+  </Svg>
+);
+
+/**
+ * Car / transport icon.
+ */
+export const CarIcon: React.FC<IconProps> = ({
+  size = DEFAULT_SIZE,
+  color = DEFAULT_COLOR,
+  strokeWidth = DEFAULT_STROKE_WIDTH,
+  ...props
+}) => (
+  <Svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke={color}
+    strokeWidth={strokeWidth}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    {...props}
+  >
+    <Path d="M5 17h14v2a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1v-2H8v2a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-2z" />
+    <Path d="M3 11l2-5h14l2 5v6H3v-6z" />
+    <Path d="M7 14h.01" />
+    <Path d="M17 14h.01" />
+  </Svg>
+);
+
+/**
+ * Shopping bag icon.
+ */
+export const ShoppingBagIcon: React.FC<IconProps> = ({
+  size = DEFAULT_SIZE,
+  color = DEFAULT_COLOR,
+  strokeWidth = DEFAULT_STROKE_WIDTH,
+  ...props
+}) => (
+  <Svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke={color}
+    strokeWidth={strokeWidth}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    {...props}
+  >
+    <Path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
+    <Path d="M3 6h18" />
+    <Path d="M16 10a4 4 0 0 1-8 0" />
+  </Svg>
+);
+
+/**
+ * Heart / health icon.
+ */
+export const HeartIcon: React.FC<IconProps> = ({
+  size = DEFAULT_SIZE,
+  color = DEFAULT_COLOR,
+  strokeWidth = DEFAULT_STROKE_WIDTH,
+  ...props
+}) => (
+  <Svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke={color}
+    strokeWidth={strokeWidth}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    {...props}
+  >
+    <Path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+  </Svg>
+);
+
+/**
+ * Film / entertainment icon.
+ */
+export const FilmIcon: React.FC<IconProps> = ({
+  size = DEFAULT_SIZE,
+  color = DEFAULT_COLOR,
+  strokeWidth = DEFAULT_STROKE_WIDTH,
+  ...props
+}) => (
+  <Svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke={color}
+    strokeWidth={strokeWidth}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    {...props}
+  >
+    <Path d="M2 4a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V4z" />
+    <Path d="M7 2v20" />
+    <Path d="M17 2v20" />
+    <Path d="M2 12h20" />
+    <Path d="M2 7h5" />
+    <Path d="M2 17h5" />
+    <Path d="M17 17h5" />
+    <Path d="M17 7h5" />
+  </Svg>
+);
+
+/**
+ * Briefcase / salary / freelance icon.
+ */
+export const BriefcaseIcon: React.FC<IconProps> = ({
+  size = DEFAULT_SIZE,
+  color = DEFAULT_COLOR,
+  strokeWidth = DEFAULT_STROKE_WIDTH,
+  ...props
+}) => (
+  <Svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke={color}
+    strokeWidth={strokeWidth}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    {...props}
+  >
+    <Path d="M4 7h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z" />
+    <Path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2" />
+  </Svg>
+);
+
+/**
+ * More horizontal (three dots) icon.
+ */
+export const MoreHorizontalIcon: React.FC<IconProps> = ({
+  size = DEFAULT_SIZE,
+  color = DEFAULT_COLOR,
+  strokeWidth = DEFAULT_STROKE_WIDTH,
+  ...props
+}) => (
+  <Svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke={color}
+    strokeWidth={strokeWidth}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    {...props}
+  >
+    <Path d="M12 12.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z" fill={color} />
+    <Path d="M19 12.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z" fill={color} />
+    <Path d="M5 12.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z" fill={color} />
+  </Svg>
+);
+
+/**
+ * Calendar icon.
+ */
+export const CalendarIcon: React.FC<IconProps> = ({
+  size = DEFAULT_SIZE,
+  color = DEFAULT_COLOR,
+  strokeWidth = DEFAULT_STROKE_WIDTH,
+  ...props
+}) => (
+  <Svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke={color}
+    strokeWidth={strokeWidth}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    {...props}
+  >
+    <Path d="M4 4h16a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" />
+    <Path d="M16 2v4" />
+    <Path d="M8 2v4" />
+    <Path d="M2 10h20" />
+  </Svg>
+);
+
+/**
+ * Coffee / cup icon.
+ */
+export const CoffeeIcon: React.FC<IconProps> = ({
+  size = DEFAULT_SIZE,
+  color = DEFAULT_COLOR,
+  strokeWidth = DEFAULT_STROKE_WIDTH,
+  ...props
+}) => (
+  <Svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke={color}
+    strokeWidth={strokeWidth}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    {...props}
+  >
+    <Path d="M18 8h1a4 4 0 0 1 0 8h-1" />
+    <Path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z" />
+    <Path d="M6 1v3" />
+    <Path d="M10 1v3" />
+    <Path d="M14 1v3" />
+  </Svg>
+);
+
+/**
+ * Maps category icon name string to an SVG icon component, or returns null if not mapped.
+ */
+export function getCategoryIconComponent(iconName?: string): React.FC<IconProps> | null {
+  if (!iconName) return null;
+  const normalized = iconName.toLowerCase().trim();
+  switch (normalized) {
+    case 'utensils':
+    case 'food':
+    case 'restaurant':
+      return UtensilsIcon;
+    case 'coffee':
+    case 'cafe':
+    case 'cup':
+      return CoffeeIcon;
+    case 'car':
+    case 'transport':
+    case 'transit':
+      return CarIcon;
+    case 'home':
+    case 'rent':
+    case 'housing':
+      return HomeIcon;
+    case 'receipt':
+    case 'bills':
+    case 'tag':
+      return ReceiptIcon;
+    case 'shopping-bag':
+    case 'shopping':
+    case 'cart':
+      return ShoppingBagIcon;
+    case 'heart':
+    case 'health':
+    case 'medical':
+      return HeartIcon;
+    case 'film':
+    case 'entertainment':
+    case 'movie':
+      return FilmIcon;
+    case 'briefcase':
+    case 'salary':
+    case 'freelance':
+    case 'work':
+      return BriefcaseIcon;
+    case 'more-horizontal':
+    case 'other':
+      return MoreHorizontalIcon;
+    default:
+      return null;
+  }
+}

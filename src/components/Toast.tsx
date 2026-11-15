@@ -46,10 +46,13 @@ export interface ToastAction {
 
 export interface ToastProps {
   message: string;
+  subtitle?: string;
   variant?: ToastVariant;
   action?: ToastAction;
   duration?: number;
   position?: ToastPosition;
+  bottomOffset?: number;
+  showCountdown?: boolean;
   onDismiss?: () => void;
   style?: StyleProp<ViewStyle>;
   contentStyle?: StyleProp<ViewStyle>;
@@ -62,10 +65,13 @@ export interface ToastProps {
 export interface ToastOptions {
   id?: string;
   message: string;
+  subtitle?: string;
   variant?: ToastVariant;
   action?: ToastAction;
   duration?: number;
   position?: ToastPosition;
+  bottomOffset?: number;
+  showCountdown?: boolean;
   onDismiss?: () => void;
 }
 
@@ -82,10 +88,12 @@ const ANIM_DURATION_MS = 200;
  */
 export const Toast: React.FC<ToastProps> = ({
   message,
+  subtitle,
   variant = 'default',
   action,
   duration = DEFAULT_DURATION_MS,
   position = 'bottom',
+  showCountdown = false,
   onDismiss,
   style,
   contentStyle,
@@ -96,6 +104,17 @@ export const Toast: React.FC<ToastProps> = ({
 }) => {
   const isDismissing = useRef(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [remainingSecs, setRemainingSecs] = useState(() =>
+    Math.max(1, Math.ceil(duration / 1000))
+  );
+
+  useEffect(() => {
+    if (!showCountdown || duration <= 0 || !isFinite(duration)) return;
+    const interval = setInterval(() => {
+      setRemainingSecs((s) => Math.max(0, s - 1));
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [showCountdown, duration]);
 
   const initialOffset = position === 'top' ? -24 : 24;
   const opacity = useSharedValue(0);
@@ -194,15 +213,29 @@ export const Toast: React.FC<ToastProps> = ({
           contentStyle,
         ]}
       >
-        <Text
-          style={[
-            styles.message,
-            { color: variantTextColor },
-            messageStyle,
-          ]}
-        >
-          {message}
-        </Text>
+        <View style={styles.messageColumn}>
+          <Text
+            style={[
+              styles.message,
+              { color: variantTextColor },
+              messageStyle,
+            ]}
+            numberOfLines={1}
+          >
+            {message}
+          </Text>
+          {subtitle ? (
+            <Text
+              style={[
+                styles.subtitle,
+                { color: variant === 'default' ? colors.textSecondary : colors.white },
+              ]}
+              numberOfLines={1}
+            >
+              {subtitle}
+            </Text>
+          ) : null}
+        </View>
 
         <View style={styles.actionsContainer}>
           {action ? (
@@ -217,15 +250,22 @@ export const Toast: React.FC<ToastProps> = ({
                 actionStyle,
               ]}
             >
-              <Text
-                style={[
-                  styles.actionText,
-                  { color: variantActionTextColor },
-                  actionTextStyle,
-                ]}
-              >
-                {action.label}
-              </Text>
+              <View style={styles.actionInnerRow}>
+                <Text
+                  style={[
+                    styles.actionText,
+                    { color: variantActionTextColor },
+                    actionTextStyle,
+                  ]}
+                >
+                  {action.label}
+                </Text>
+                {showCountdown ? (
+                  <View style={styles.countdownBadge}>
+                    <Text style={styles.countdownText}>{remainingSecs}s</Text>
+                  </View>
+                ) : null}
+              </View>
             </Pressable>
           ) : null}
 
@@ -277,7 +317,7 @@ export const ToastHost: React.FC<ToastHostProps> = ({ toast, onDismiss }) => {
   const positionStyle: ViewStyle =
     position === 'top'
       ? { top: (insets?.top ?? 0) + spacing.md }
-      : { bottom: (insets?.bottom ?? 0) + spacing.md };
+      : { bottom: (insets?.bottom ?? 0) + (toast.bottomOffset ?? spacing.md) };
 
   return (
     <View
@@ -287,10 +327,12 @@ export const ToastHost: React.FC<ToastHostProps> = ({ toast, onDismiss }) => {
       <Toast
         key={toast.id}
         message={toast.message}
+        subtitle={toast.subtitle}
         variant={toast.variant}
         action={toast.action}
         duration={toast.duration}
         position={position}
+        showCountdown={toast.showCountdown}
         onDismiss={() => {
           toast.onDismiss?.();
           onDismiss?.();
@@ -399,15 +441,40 @@ const styles = StyleSheet.create({
     backgroundColor: colors.negative,
   },
   message: {
-    flex: 1,
     fontFamily: fonts.medium,
     fontSize: fontSizes.sm,
     lineHeight: lineHeights.sm,
+  },
+  messageColumn: {
+    flex: 1,
+    justifyContent: 'center',
+  },
+  subtitle: {
+    fontFamily: fonts.regular,
+    fontSize: fontSizes.xs,
+    lineHeight: lineHeights.xs,
+    marginTop: 2,
   },
   actionsContainer: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
+  },
+  actionInnerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+  },
+  countdownBadge: {
+    backgroundColor: colors.border,
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+    borderRadius: radii.full,
+  },
+  countdownText: {
+    fontFamily: fonts.bold,
+    fontSize: 11,
+    color: colors.white,
   },
   actionButton: {
     borderWidth: borderWidths.regular,

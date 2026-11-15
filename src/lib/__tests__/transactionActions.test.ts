@@ -96,6 +96,42 @@ describe('transactionActions - deleteWithUndo', () => {
     expect(outboxAfterRestore).toHaveLength(0);
   });
 
+  it('calls onUndo callback when undo successfully restores transaction', async () => {
+    const txRes = await createTransaction(db, {
+      type: 'expense',
+      amount: 800,
+      category_id: categoryId,
+      date: '2026-11-08',
+    });
+    const txId = txRes.ok ? txRes.value.id : '';
+
+    // Mark transaction as synced to simulate existing transaction
+    await db.runAsync("UPDATE transactions SET sync_state = 'synced', version = 2 WHERE id = ?;", [txId]);
+    await db.runAsync('DELETE FROM outbox WHERE entity_id = ?;', [txId]);
+
+    const toastCalls: ToastOptions[] = [];
+    const mockToast = {
+      showToast: jest.fn((opts: ToastOptions | string) => {
+        if (typeof opts !== 'string') {
+          toastCalls.push(opts);
+        }
+      }),
+    };
+
+    const onUndoMock = jest.fn();
+    const success = await deleteWithUndo(db, txId, mockToast, onUndoMock);
+    expect(success).toBe(true);
+
+    const toast = toastCalls[0];
+    expect(toast.action).toBeDefined();
+
+    await toast.action?.onPress();
+
+    expect(onUndoMock).toHaveBeenCalledTimes(1);
+    const restored = await getTransaction(db, txId);
+    expect(restored?.id).toBe(txId);
+  });
+
   it('shows "Too late to undo" and does not restore when outbox delete is in-flight', async () => {
     const txRes = await createTransaction(db, {
       type: 'expense',

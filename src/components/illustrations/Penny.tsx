@@ -12,22 +12,165 @@ import { colors } from '@/theme';
 export interface PennyProps extends SvgProps {
   width?: number;
   height?: number;
+  pose?: 'wallet' | 'shrug';
 }
 
 /**
  * Penny Mascot Illustration in Neobrutalist style.
  *
- * Built with react-native-svg:
- * - Yellow coin with thick black outline, dot eyes, smiling face, and black-outlined rounded "?" tag at top right.
- * - Peeking out of a white wallet with thick black outline, yellow clasp, dotted stitch line, and green banknote on the left.
- * - Hard offset shadow underlay.
- * - Marked accessible={false} to hide decorative artwork from screen readers.
+ * Supports two poses:
+ * - 'wallet' (default): Peeking out of a wallet with banknote and "?" tag.
+ * - 'shrug': Standing with raised shrugging arms, unsure mouth, and "?" tag.
  */
 export const Penny: React.FC<PennyProps> = ({
   width = 220,
   height = 165,
+  pose = 'wallet',
   ...props
 }) => {
+  if (pose === 'shrug') {
+    return (
+      <Svg
+        width={width}
+        height={height}
+        viewBox="0 0 200 160"
+        fill="none"
+        accessible={false}
+        aria-hidden={true}
+        {...props}
+      >
+        {/* Feet */}
+        <Rect
+          x="82"
+          y="131"
+          width="15"
+          height="10"
+          rx="5"
+          fill={colors.accent}
+          stroke={colors.border}
+          strokeWidth="3"
+        />
+        <Rect
+          x="103"
+          y="131"
+          width="15"
+          height="10"
+          rx="5"
+          fill={colors.accent}
+          stroke={colors.border}
+          strokeWidth="3"
+        />
+
+        {/* Hard drop shadow under main coin */}
+        <Circle cx="103" cy="87" r="46" fill={colors.border} />
+
+        {/* Left Arm & Hand */}
+        <Path
+          d="M 64 89 Q 44 83 36 71"
+          stroke={colors.border}
+          strokeWidth="3.5"
+          strokeLinecap="round"
+          fill="none"
+        />
+        <Circle
+          cx="35"
+          cy="69"
+          r="7"
+          fill={colors.accent}
+          stroke={colors.border}
+          strokeWidth="3"
+        />
+
+        {/* Right Arm & Hand */}
+        <Path
+          d="M 136 89 Q 156 83 164 71"
+          stroke={colors.border}
+          strokeWidth="3.5"
+          strokeLinecap="round"
+          fill="none"
+        />
+        <Circle
+          cx="165"
+          cy="69"
+          r="7"
+          fill={colors.accent}
+          stroke={colors.border}
+          strokeWidth="3"
+        />
+
+        {/* Main Coin Face */}
+        <Circle
+          cx="100"
+          cy="84"
+          r="46"
+          fill={colors.accent}
+          stroke={colors.border}
+          strokeWidth="3.5"
+        />
+
+        {/* Coin Inner Dashed Rim */}
+        <Circle
+          cx="100"
+          cy="84"
+          r="37"
+          fill="none"
+          stroke={colors.border}
+          strokeWidth="1.5"
+          strokeDasharray="4 4"
+        />
+
+        {/* Quizzical Eyebrows */}
+        <Path
+          d="M 84 72 Q 89 69 95 73"
+          stroke={colors.border}
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          fill="none"
+        />
+        <Path
+          d="M 105 73 Q 111 69 116 72"
+          stroke={colors.border}
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          fill="none"
+        />
+
+        {/* Dot Eyes */}
+        <Circle cx="89" cy="80" r="3.5" fill={colors.border} />
+        <Circle cx="111" cy="80" r="3.5" fill={colors.border} />
+
+        {/* Unsure Wavy Mouth */}
+        <Path
+          d="M 94 93 Q 97 96 100 93 Q 103 91 106 93"
+          stroke={colors.border}
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          fill="none"
+        />
+
+        {/* Floating Question Mark Tag at Top Right */}
+        <Path d="M 134 52 L 130 58 L 138 55 Z" fill={colors.border} />
+        <Rect
+          x="132"
+          y="32"
+          width="24"
+          height="24"
+          rx="7"
+          fill={colors.border}
+          stroke={colors.border}
+          strokeWidth="1.5"
+        />
+        <Path
+          d="M 140 39.5 C 140 37.8 141.4 36.5 144 36.5 C 146.2 36.5 147.8 37.8 147.8 39.6 C 147.8 41.1 146.5 41.9 145.2 42.8 C 144.4 43.4 144 44.2 144 45.2 M 144 48 L 144.01 48"
+          stroke={colors.white}
+          strokeWidth="2.2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          fill="none"
+        />
+      </Svg>
+    );
+  }
   return (
     <Svg
       width={width}

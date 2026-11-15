@@ -17,6 +17,19 @@ import {
 } from './constants';
 import { validateTransactionInput } from '../../lib/validation';
 import { monthRange } from '../../lib/dates';
+import { MAX_AMOUNT } from '../../lib/money';
+import {
+  buildTransactionFilterSql,
+  TransactionFilterOptions,
+  TransactionTotalsResult,
+  DayGroupAggregate,
+} from '../../lib/transactionsFilters';
+
+export interface TransactionWithCategoryRow extends TransactionRow {
+  category_name: string;
+  category_icon: string;
+  category_color: string;
+}
 
 /**
  * Creates a financial transaction in SQLite and queues an outbox mutation atomically.
@@ -426,4 +439,117 @@ export async function listTransactionsFiltered(
   }
 
   return db.getAllAsync<TransactionRow>(sql, params);
+}
+
+/**
+ * Calculates SQL aggregates for totals (Income, Spent, Net, Count) over the entire
+ * filter result matching the provided filter options.
+ * Excludes soft-deleted rows. Checks if sums exceed MAX_AMOUNT.
+ */
+export async function getTransactionTotals(
+  db: DbLike,
+  filters: TransactionFilterOptions
+): Promise<TransactionTotalsResult> {
+  const { whereClause, params } = buildTransactionFilterSql(filters, 'transactions');
+  const sql = `
+    SELECT
+      COALESCE(SUM(CASE WHEN type = 'income' THEN amount ELSE 0 END), 0) AS total_income,
+      COALESCE(SUM(CASE WHEN type = 'expense' THEN amount ELSE 0 END), 0) AS total_spent,
+      COUNT(*) AS total_count
+    FROM transactions
+    WHERE ${whereClause};
+  `;
+  const result = await db.getFirstAsync<{
+    total_income: number;
+    total_spent: number;
+    total_count: number;
+  }>(sql, params);
+
+  const income = result?.total_income ?? 0;
+  const spent = result?.total_spent ?? 0;
+  const count = result?.total_count ?? 0;
+  const exceedsMax = income > MAX_AMOUNT || spent > MAX_AMOUNT;
+  const net = income - spent;
+
+  return { income, spent, net, count, exceedsMax };
+}
+
+/**
+ * Computes N and net per day with a SQL aggregate GROUPED BY date over the whole
+ * filter result, NOT from a single loaded page.
+ */
+export async function getTransactionDayAggregates(
+  db: DbLike,
+  filters: TransactionFilterOptions
+): Promise<Record<string, DayGroupAggregate>> {
+  const { whereClause, params } = buildTransactionFilterSql(filters, 'transactions');
+  const sql = `
+    SELECT
+      date,
+      COUNT(*) AS day_count,
+      COALESCE(SUM(CASE WHEN type = 'income' THEN amount ELSE -amount END), 0) AS day_net
+    FROM transactions
+    WHERE ${whereClause}
+    GROUP BY date
+    ORDER BY date DESC;
+  `;
+  const rows = await db.getAllAsync<{
+    date: string;
+    day_count: number;
+    day_net: number;
+  }>(sql, params);
+
+  const map: Record<string, DayGroupAggregate> = {};
+  for (const r of rows) {
+    map[r.date] = { count: r.day_count, net: r.day_net };
+  }
+  return map;
+}
+
+/**
+ * Counts matching transactions for a filter configuration.
+ */
+export async function countTransactionsFiltered(
+  db: DbLike,
+  filters: TransactionFilterOptions
+): Promise<number> {
+  const { whereClause, params } = buildTransactionFilterSql(filters, 'transactions');
+  const sql = `SELECT COUNT(*) AS count FROM transactions WHERE ${whereClause};`;
+  const result = await db.getFirstAsync<{ count: number }>(sql, params);
+  return result?.count ?? 0;
+}
+
+/**
+ * Lists transactions joined with categories (for name, icon, color), filtered and paginated.
+ */
+export async function listTransactionsWithCategory(
+  db: DbLike,
+  filters: TransactionFilterOptions,
+  pagination?: PaginationOptions
+): Promise<TransactionWithCategoryRow[]> {
+  const { whereClause, params } = buildTransactionFilterSql(filters, 't');
+  let sql = `
+    SELECT
+      t.*,
+      COALESCE(c.name, 'Uncategorized') AS category_name,
+      COALESCE(c.icon, '') AS category_icon,
+      COALESCE(c.color, '#FFE600') AS category_color
+    FROM transactions t
+    LEFT JOIN categories c ON t.category_id = c.id
+    WHERE ${whereClause}
+    ORDER BY t.date DESC, t.id DESC
+  `;
+
+  const queryParams = [...params];
+  if (pagination?.limit !== undefined && pagination.limit > 0) {
+    sql += ' LIMIT ?';
+    queryParams.push(pagination.limit);
+
+    if (pagination?.offset !== undefined && pagination.offset > 0) {
+      sql += ' OFFSET ?';
+      queryParams.push(pagination.offset);
+    }
+  }
+
+  return db.getAllAsync<TransactionWithCategoryRow>(sql, queryParams);
 }

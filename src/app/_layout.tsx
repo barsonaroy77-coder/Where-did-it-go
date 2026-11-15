@@ -1,4 +1,6 @@
 import { useEffect } from 'react';
+import { StyleSheet } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import {
   useFonts,
   SpaceGrotesk_400Regular,
@@ -160,16 +162,24 @@ export default function RootLayout() {
   const isFontReady = Boolean(fontsLoaded || fontError);
 
   return (
-    <ThemeProvider value={navigationTheme}>
-      <ToastProvider>
-        <AuthProvider>
-          <DatabaseProvider>
-            <MonthProvider>
-              <RootNavigator fontsLoaded={isFontReady} />
-            </MonthProvider>
-          </DatabaseProvider>
-        </AuthProvider>
-      </ToastProvider>
-    </ThemeProvider>
+    <GestureHandlerRootView style={styles.root}>
+      <ThemeProvider value={navigationTheme}>
+        <ToastProvider>
+          <AuthProvider>
+            <DatabaseProvider>
+              <MonthProvider>
+                <RootNavigator fontsLoaded={isFontReady} />
+              </MonthProvider>
+            </DatabaseProvider>
+          </AuthProvider>
+        </ToastProvider>
+      </ThemeProvider>
+    </GestureHandlerRootView>
   );
 }
+
+const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+  },
+});

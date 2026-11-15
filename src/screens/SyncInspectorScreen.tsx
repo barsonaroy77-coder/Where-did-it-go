@@ -24,8 +24,8 @@ import { formatMinorUnits } from '@/lib/money';
 import {
   createTransaction,
   updateTransaction,
-  softDeleteTransaction,
 } from '@/db/repositories/transactions';
+import { deleteWithUndo } from '@/lib/transactionActions';
 import { runSync, SyncSummary } from '@/sync';
 import { TransactionRow } from '@/db/types';
 
@@ -321,13 +321,12 @@ export const SyncInspectorScreen: React.FC = () => {
         return;
       }
 
-      const res = await softDeleteTransaction(db, newestTx.id);
-
-      if (res.ok) {
-        showToast({ message: 'Soft-deleted last expense', variant: 'success' });
+      const success = await deleteWithUndo(db, newestTx.id, { showToast }, async () => {
         await reloadData();
-      } else {
-        showToast({ message: `Failed to delete expense: ${res.error}`, variant: 'error' });
+      });
+
+      if (success) {
+        await reloadData();
       }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Unknown error';
