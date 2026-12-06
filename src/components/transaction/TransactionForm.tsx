@@ -1,8 +1,9 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import {
   Alert,
   Keyboard,
   KeyboardAvoidingView,
+  LayoutChangeEvent,
   Platform,
   Pressable,
   ScrollView,
@@ -15,7 +16,11 @@ import { useDatabase } from '@/db';
 import { useLiveQuery } from '@/db/live';
 import { CategoryRow, TransactionRow, TransactionType } from '@/db/types';
 import { getCategory } from '@/db/repositories/categories';
-import { createTransaction, updateTransaction } from '@/db/repositories/transactions';
+import {
+  createTransaction,
+  listTransactionsFiltered,
+  updateTransaction,
+} from '@/db/repositories/transactions';
 import { useAuth } from '@/hooks/useAuth';
 import { useBudgetWarning } from '@/hooks/useBudgetWarning';
 import { useCategories } from '@/hooks/useCategories';
@@ -27,6 +32,14 @@ import { formatMinorUnits } from '@/lib/money';
 import { todayLocal } from '@/lib/dates';
 import { applyKeypadKey } from '@/lib/amountKeypad';
 import { deleteWithUndo } from '@/lib/transactionActions';
+import {
+  AmountCandidate,
+  CategoryCandidate,
+  NlpRecentNoteInput,
+  ParseEntryResult,
+  ParseFieldKey,
+  parseEntry,
+} from '@/lib/nlp';
 import {
   buildCategoryChipsForForm,
   chooseDefaultCategory,
@@ -101,12 +114,38 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
   const [isDeleting, setIsDeleting] = useState(false);
   const [isDatePickerVisible, setIsDatePickerVisible] = useState(false);
   const [isEditingNote, setIsEditingNote] = useState(false);
+  const [isEditingMagicInput, setIsEditingMagicInput] = useState(false);
   const [isSyncingCategories, setIsSyncingCategories] = useState(false);
+  const [parseResult, setParseResult] = useState<ParseEntryResult | null>(null);
+  const [unconfirmedFields, setUnconfirmedFields] = useState<Set<ParseFieldKey>>(
+    () => new Set()
+  );
+  const [parseError, setParseError] = useState<string | null>(null);
 
   const noteInputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+  const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const sectionYRef = useRef<Partial<Record<ParseFieldKey, number>>>({});
+  const skipAutoCategoryRef = useRef(false);
 
-  // Categories for current type
-  const { categories, loading: categoriesLoading } = useCategories(type);
+  // Active categories across both types (needed for NLP parsing and form chips)
+  const { categories: allActiveCategories, loading: categoriesLoading } = useCategories();
+  const categories = useMemo(
+    () => allActiveCategories.filter((cat) => cat.type === type),
+    [allActiveCategories, type]
+  );
+
+  // Recent notes for NLP category fallback matching (add mode only)
+  const { data: recentNotesData } = useLiveQuery<NlpRecentNoteInput[]>(
+    ['transactions'],
+    async (database) => {
+      if (mode !== 'add') return [];
+      const rows = await listTransactionsFiltered(database, {}, { limit: 100 });
+      return rows
+        .filter((r) => r.note !== null && r.note.trim().length > 0)
+        .map((r) => ({ note: r.note, categoryId: r.category_id, type: r.type }));
+    },
+    [mode]
+  );
 
   // In edit mode, observe the transaction's initial category so we can show it as an
   // "(archived)" chip if it was archived after the transaction was created.
@@ -143,6 +182,10 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
           if (prev && categories.some((c) => c.id === prev)) {
             return prev;
           }
+          // When a magic parse left category null/missing, do not silently auto-pick a default
+          if (skipAutoCategoryRef.current) {
+            return undefined;
+          }
           return chooseDefaultCategory(categories, recentId);
         });
       });
@@ -152,13 +195,26 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
     }
   }, [mode, db, type, categories]);
 
+  const clearFieldHighlight = useCallback((field: ParseFieldKey) => {
+    setUnconfirmedFields((prev) => {
+      if (!prev.has(field)) return prev;
+      const next = new Set(prev);
+      next.delete(field);
+      return next;
+    });
+  }, []);
+
   // Type change handling: "Changing the type clears the category if it no longer matches"
   const handleTypeChange = (newType: TransactionType) => {
+    clearFieldHighlight('type');
     if (newType === type) return;
+    skipAutoCategoryRef.current = false;
     setType(newType);
     setSelectedCategoryId((prev) => {
       if (!prev) return undefined;
-      const matchesActive = categories.some((c) => c.id === prev && c.type === newType);
+      const matchesActive = allActiveCategories.some(
+        (c) => c.id === prev && c.type === newType
+      );
       const matchesInitialArchived =
         mode === 'edit' &&
         initialCategoryData &&
@@ -208,6 +264,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
 
   // Keypad key press handler
   const handleKeypadPress = (key: string) => {
+    clearFieldHighlight('amount');
     setAmount((prev) => applyKeypadKey(prev, key, decimals));
   };
 
@@ -215,9 +272,109 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
   useEffect(() => {
     const sub = Keyboard.addListener('keyboardDidHide', () => {
       setIsEditingNote(false);
+      setIsEditingMagicInput(false);
     });
     return () => sub.remove();
   }, []);
+
+  const recordSectionY = useCallback(
+    (field: ParseFieldKey) => (event: LayoutChangeEvent) => {
+      sectionYRef.current[field] = event.nativeEvent.layout.y;
+    },
+    []
+  );
+
+  const scrollToSection = useCallback((field: ParseFieldKey) => {
+    const y = sectionYRef.current[field];
+    if (typeof y === 'number') {
+      scrollViewRef.current?.scrollTo({ y: Math.max(0, y - spacing.sm), animated: true });
+    }
+  }, []);
+
+  const handleMagicParse = useCallback(
+    (rawText: string) => {
+      try {
+        setParseError(null);
+        const result = parseEntry({
+          text: rawText,
+          today,
+          decimals,
+          currencyCode,
+          categories: allActiveCategories,
+          recentNotes: recentNotesData ?? [],
+        });
+
+        skipAutoCategoryRef.current = true;
+        setParseResult(result);
+
+        const nextUnconfirmed = new Set<ParseFieldKey>();
+        (Object.keys(result.flags) as ParseFieldKey[]).forEach((key) => {
+          const status = result.flags[key].status;
+          if (status === 'check' || status === 'missing') {
+            nextUnconfirmed.add(key);
+          }
+        });
+        setUnconfirmedFields(nextUnconfirmed);
+
+        setType(result.type);
+        setAmount(result.amountText ?? '');
+        setSelectedCategoryId(result.categoryId ?? undefined);
+        setDate(result.date);
+        setNote(result.note);
+      } catch {
+        setParseError('Could not read that entry. Please fill the fields below.');
+      }
+    },
+    [today, decimals, currencyCode, allActiveCategories, recentNotesData]
+  );
+
+  const handleMagicClear = useCallback(() => {
+    setParseResult(null);
+    setUnconfirmedFields(new Set());
+    setParseError(null);
+    skipAutoCategoryRef.current = false;
+  }, []);
+
+  const handleFocusParsedField = useCallback(
+    (field: ParseFieldKey) => {
+      if (field === 'note') {
+        setIsEditingMagicInput(false);
+        scrollToSection('note');
+        setIsEditingNote(true);
+        setTimeout(() => {
+          noteInputRef.current?.focus();
+        }, 50);
+        return;
+      }
+
+      Keyboard.dismiss();
+      setIsEditingNote(false);
+      setIsEditingMagicInput(false);
+      scrollToSection(field);
+
+      if (field === 'date') {
+        setIsDatePickerVisible(true);
+      }
+    },
+    [scrollToSection]
+  );
+
+  const handleSelectAmountCandidate = useCallback(
+    (candidate: AmountCandidate) => {
+      setAmount(candidate.amountStr);
+      clearFieldHighlight('amount');
+    },
+    [clearFieldHighlight]
+  );
+
+  const handleSelectCategoryCandidate = useCallback(
+    (candidate: CategoryCandidate) => {
+      skipAutoCategoryRef.current = true;
+      setSelectedCategoryId(candidate.id);
+      clearFieldHighlight('category');
+    },
+    [clearFieldHighlight]
+  );
 
   // Sync now for empty categories
   const handleSyncNow = async () => {
@@ -346,15 +503,20 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
   );
   const hasUsableCategories = categoryChips.length > 0;
   const isFormValid = validationResult.isValid && hasUsableCategories;
+  const hasUnconfirmedFields = mode === 'add' && unconfirmedFields.size > 0;
 
   let saveButtonTitle = 'Enter an amount to save';
-  if (hasValidAmount && validationResult.amountMinor !== null) {
+  if (hasUnconfirmedFields && hasValidAmount) {
+    saveButtonTitle = 'Confirm highlighted fields';
+  } else if (hasValidAmount && validationResult.amountMinor !== null) {
     const formatted = formatMinorUnits(validationResult.amountMinor, decimals);
     saveButtonTitle =
       type === 'income' ? `Save income (${formatted})` : `Save expense (${formatted})`;
   }
 
-  const isSaveDisabled = !isFormValid || isSubmitting;
+  const isSaveDisabled = !isFormValid || isSubmitting || hasUnconfirmedFields;
+  const selectedCategoryName =
+    categoryChips.find((c) => c.category.id === selectedCategoryId)?.category.name ?? null;
 
   // Amount display value
   const displayAmount = amount.length > 0 ? amount : decimals > 0 ? `0.${'0'.repeat(decimals)}` : '0';
@@ -389,12 +551,31 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
 
       {/* 2. Scrollable Body */}
       <ScrollView
+        ref={scrollViewRef}
         style={styles.scrollArea}
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
       >
-        {/* Magic natural-language entry slot (Part 8 placeholder) */}
-        <MagicEntrySlot />
+        {/* Magic natural-language entry slot (Add mode only) */}
+        <MagicEntrySlot
+          visible={mode === 'add'}
+          amount={amount}
+          type={type}
+          categoryName={selectedCategoryName}
+          date={date}
+          note={note}
+          currencySymbol={currencySymbol}
+          parseResult={parseResult}
+          unconfirmedFields={unconfirmedFields}
+          parseError={parseError}
+          onParse={handleMagicParse}
+          onClear={handleMagicClear}
+          onInputFocusChange={setIsEditingMagicInput}
+          onFocusField={handleFocusParsedField}
+          onConfirmField={clearFieldHighlight}
+          onSelectAmountCandidate={handleSelectAmountCandidate}
+          onSelectCategoryCandidate={handleSelectCategoryCandidate}
+        />
 
         {/* Validation Errors banner */}
         {hasAttemptedSave && !validationResult.isValid && (
@@ -427,9 +608,15 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
         )}
 
         {/* Expense / Income segmented control */}
-        <View style={styles.typeSelectorWrapper}>
+        <View style={styles.typeSelectorWrapper} onLayout={recordSectionY('type')}>
           <View style={styles.typeSelectorShadow} />
-          <View style={[styles.typeSelectorFace, layoutMode === 'xlarge' && styles.typeSelectorFaceStacked]}>
+          <View
+            style={[
+              styles.typeSelectorFace,
+              layoutMode === 'xlarge' && styles.typeSelectorFaceStacked,
+              unconfirmedFields.has('type') && styles.highlightOutline,
+            ]}
+          >
             <Pressable
               accessibilityRole="tab"
               accessibilityLabel="Expense"
@@ -489,9 +676,14 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
         )}
 
         {/* Amount Display Box */}
-        <View style={styles.amountCardWrapper}>
+        <View style={styles.amountCardWrapper} onLayout={recordSectionY('amount')}>
           <View style={styles.amountCardShadow} />
-          <View style={styles.amountCardFace}>
+          <View
+            style={[
+              styles.amountCardFace,
+              unconfirmedFields.has('amount') && styles.highlightOutline,
+            ]}
+          >
             <View style={styles.amountCardTopRow}>
               <Text style={styles.flowLabel}>
                 {type === 'expense' ? 'OUTFLOW RECORD' : 'INFLOW RECORD'}
@@ -499,7 +691,10 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="clear amount"
-                onPress={() => setAmount('')}
+                onPress={() => {
+                  clearFieldHighlight('amount');
+                  setAmount('');
+                }}
                 hitSlop={8}
                 style={styles.clrButton}
               >
@@ -538,7 +733,13 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
         </View>
 
         {/* Category Chips Section */}
-        <View style={styles.section}>
+        <View
+          style={[
+            styles.section,
+            unconfirmedFields.has('category') && styles.sectionHighlighted,
+          ]}
+          onLayout={recordSectionY('category')}
+        >
           <Text style={styles.sectionLabel}>
             CATEGORY
           </Text>
@@ -553,7 +754,10 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
                   accessibilityLabel={
                     isArchived ? `${cat.name} category, archived` : `${cat.name} category`
                   }
-                  onPress={() => setSelectedCategoryId(cat.id)}
+                  onPress={() => {
+                    clearFieldHighlight('category');
+                    setSelectedCategoryId(cat.id);
+                  }}
                 />
               );
             })}
@@ -561,7 +765,13 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
         </View>
 
         {/* Date Quick Chips Section */}
-        <View style={styles.section}>
+        <View
+          style={[
+            styles.section,
+            unconfirmedFields.has('date') && styles.sectionHighlighted,
+          ]}
+          onLayout={recordSectionY('date')}
+        >
           <Text style={styles.sectionLabel}>
             TIMELINE & DETAILS
           </Text>
@@ -570,13 +780,19 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
               label="Today"
               selected={isTodaySelected}
               accessibilityLabel="Today's date"
-              onPress={() => setDate(today)}
+              onPress={() => {
+                clearFieldHighlight('date');
+                setDate(today);
+              }}
             />
             <Chip
               label="Yesterday"
               selected={isYesterdaySelected}
               accessibilityLabel="Yesterday's date"
-              onPress={() => setDate(yesterday)}
+              onPress={() => {
+                clearFieldHighlight('date');
+                setDate(yesterday);
+              }}
             />
             <Chip
               label={isCustomDateSelected ? `Pick date (${date})` : 'Pick date 📅'}
@@ -588,7 +804,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
         </View>
 
         {/* Note Row */}
-        <View style={styles.section}>
+        <View style={styles.section} onLayout={recordSectionY('note')}>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Add a note"
@@ -600,12 +816,20 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
             }}
             style={styles.noteRowWrapper}
           >
-            <View style={styles.noteRowFace}>
+            <View
+              style={[
+                styles.noteRowFace,
+                unconfirmedFields.has('note') && styles.highlightOutline,
+              ]}
+            >
               <Text style={styles.noteIconText}>≡</Text>
               <TextInput
                 ref={noteInputRef}
                 value={note}
-                onChangeText={setNote}
+                onChangeText={(text) => {
+                  clearFieldHighlight('note');
+                  setNote(text);
+                }}
                 placeholder="Add a note or receipt tag..."
                 placeholderTextColor={colors.textMuted}
                 accessibilityLabel="Transaction note"
@@ -650,8 +874,8 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
 
       {/* 3. Pinned Bottom Section */}
       <View style={styles.bottomPinned}>
-        {/* Custom number keypad (hidden when system keyboard is active for note editing) */}
-        {!isEditingNote && (
+        {/* Custom number keypad (hidden when system keyboard is active for note or quick entry) */}
+        {!isEditingNote && !isEditingMagicInput && (
           <CustomKeypad onKeyPress={handleKeypadPress} decimals={decimals} />
         )}
 
@@ -678,7 +902,10 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
       <DatePickerSheet
         visible={isDatePickerVisible}
         selectedDate={date}
-        onSelectDate={setDate}
+        onSelectDate={(selected) => {
+          clearFieldHighlight('date');
+          setDate(selected);
+        }}
         onClose={() => setIsDatePickerVisible(false)}
         today={today}
       />
@@ -891,6 +1118,16 @@ const styles = StyleSheet.create({
   },
   section: {
     gap: spacing.xs,
+  },
+  sectionHighlighted: {
+    borderWidth: borderWidths.thick,
+    borderColor: colors.accent,
+    borderRadius: radii.md,
+    padding: spacing.sm,
+    backgroundColor: colors.surface,
+  },
+  highlightOutline: {
+    borderColor: colors.accent,
   },
   sectionLabel: {
     fontFamily: fonts.bold,
