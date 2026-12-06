@@ -53,6 +53,7 @@ export interface CategoryFormProps {
   initialCategory?: CategoryRow;
   existingCategories: readonly CategoryRow[];
   usageCounts?: CategoryUsageCounts;
+  onLeavingChange?: (isLeaving: boolean) => void;
   onSuccess: () => void;
   onCancel: () => void;
 }
@@ -64,6 +65,7 @@ export const CategoryForm: React.FC<CategoryFormProps> = ({
   initialCategory,
   existingCategories,
   usageCounts,
+  onLeavingChange,
   onSuccess,
   onCancel,
 }) => {
@@ -96,7 +98,7 @@ export const CategoryForm: React.FC<CategoryFormProps> = ({
     if (!initialCategory) return false;
     return (
       name.trim() !== initialCategory.name.trim() ||
-      icon !== initialCategory.icon ||
+      icon.trim().toLowerCase() !== initialCategory.icon.trim().toLowerCase() ||
       color.toUpperCase() !== initialCategory.color.toUpperCase()
     );
   }, [mode, name, type, icon, color, initialCategory]);
@@ -178,6 +180,7 @@ export const CategoryForm: React.FC<CategoryFormProps> = ({
         });
 
         if (res.ok) {
+          onLeavingChange?.(true);
           toast.showToast({ message: 'Saved', variant: 'success' });
           setPendingLeaveAction(() => onSuccess);
         } else {
@@ -185,6 +188,7 @@ export const CategoryForm: React.FC<CategoryFormProps> = ({
           toast.showToast({ message: res.error || 'Failed to save category', variant: 'error' });
         }
       } else if (initialCategory) {
+        onLeavingChange?.(true);
         const res = await updateCategory(db, initialCategory.id, {
           name: trimmedName,
           icon: normalizedIcon,
@@ -195,11 +199,13 @@ export const CategoryForm: React.FC<CategoryFormProps> = ({
           toast.showToast({ message: 'Saved', variant: 'success' });
           setPendingLeaveAction(() => onSuccess);
         } else {
+          onLeavingChange?.(false);
           setIsSubmitting(false);
           toast.showToast({ message: res.error || 'Failed to save category', variant: 'error' });
         }
       }
     } catch (err: unknown) {
+      onLeavingChange?.(false);
       setIsSubmitting(false);
       const msg = err instanceof Error ? err.message : 'Failed to save category';
       toast.showToast({ message: msg, variant: 'error' });
@@ -222,16 +228,19 @@ export const CategoryForm: React.FC<CategoryFormProps> = ({
         onPress: async () => {
           if (isBusy) return;
           setIsMutating(true);
+          onLeavingChange?.(true);
           try {
             const res = await archiveCategory(db, initialCategory.id);
             if (res.ok) {
               toast.showToast({ message: 'Category archived', variant: 'success' });
               setPendingLeaveAction(() => onSuccess);
             } else {
+              onLeavingChange?.(false);
               setIsMutating(false);
               toast.showToast({ message: res.error || 'Failed to archive category', variant: 'error' });
             }
           } catch {
+            onLeavingChange?.(false);
             setIsMutating(false);
             toast.showToast({ message: 'Failed to archive category', variant: 'error' });
           }
@@ -243,16 +252,19 @@ export const CategoryForm: React.FC<CategoryFormProps> = ({
   const handleRestorePress = async () => {
     if (!db || !initialCategory || isBusy) return;
     setIsMutating(true);
+    onLeavingChange?.(true);
     try {
       const res = await unarchiveCategory(db, initialCategory.id);
       if (res.ok) {
         toast.showToast({ message: 'Category restored', variant: 'success' });
         setPendingLeaveAction(() => onSuccess);
       } else {
+        onLeavingChange?.(false);
         setIsMutating(false);
         toast.showToast({ message: res.error || 'Failed to restore category', variant: 'error' });
       }
     } catch {
+      onLeavingChange?.(false);
       setIsMutating(false);
       toast.showToast({ message: 'Failed to restore category', variant: 'error' });
     }
@@ -271,12 +283,14 @@ export const CategoryForm: React.FC<CategoryFormProps> = ({
           onPress: async () => {
             if (isBusy) return;
             setIsMutating(true);
+            onLeavingChange?.(true);
             try {
               const res = await softDeleteCategory(db, initialCategory.id);
               if (res.ok) {
                 toast.showToast({ message: 'Category deleted', variant: 'success' });
                 setPendingLeaveAction(() => onSuccess);
               } else {
+                onLeavingChange?.(false);
                 setIsMutating(false);
                 toast.showToast({
                   message: res.error || 'Failed to delete category',
@@ -284,6 +298,7 @@ export const CategoryForm: React.FC<CategoryFormProps> = ({
                 });
               }
             } catch {
+              onLeavingChange?.(false);
               setIsMutating(false);
               toast.showToast({ message: 'Failed to delete category', variant: 'error' });
             }
@@ -324,7 +339,12 @@ export const CategoryForm: React.FC<CategoryFormProps> = ({
           <Text style={styles.sectionLabel}>PREVIEW</Text>
           <View style={styles.previewWrapper}>
             <View pointerEvents="none" style={styles.previewShadow} />
-            <View style={styles.previewChip} accessibilityLabel={`Preview: ${previewName}, ${type}`}>
+            <View
+              accessible
+              accessibilityRole="text"
+              accessibilityLabel={`Preview: ${previewName}, ${type}`}
+              style={styles.previewChip}
+            >
               <CategoryIconBox
                 iconName={icon}
                 color={previewColor}
@@ -351,12 +371,16 @@ export const CategoryForm: React.FC<CategoryFormProps> = ({
             if (!nameTouched) setNameTouched(true);
           }}
           onBlur={() => setNameTouched(true)}
-          maxLength={MAX_CATEGORY_NAME_LENGTH}
           placeholder="e.g. Groceries"
           returnKeyType="done"
           error={nameErrorMessage}
           labelRight={
-            <Text style={styles.charCount}>
+            <Text
+              style={[
+                styles.charCount,
+                name.trim().length > MAX_CATEGORY_NAME_LENGTH && styles.charCountOver,
+              ]}
+            >
               {name.trim().length}/{MAX_CATEGORY_NAME_LENGTH}
             </Text>
           }
@@ -634,6 +658,9 @@ const styles = StyleSheet.create({
     fontSize: fontSizes.xs,
     lineHeight: lineHeights.xs,
     color: colors.textSecondary,
+  },
+  charCountOver: {
+    color: colors.negative,
   },
   typeSelectorWrapper: {
     width: '100%',

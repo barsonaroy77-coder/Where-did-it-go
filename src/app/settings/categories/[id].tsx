@@ -25,6 +25,7 @@ export default function EditCategoryRoute() {
   const toast = useToast();
   const hasHandledMissingRef = useRef(false);
   const isLeavingRef = useRef(false);
+  const lastCategoryRef = useRef<CategoryRow | null>(null);
 
   const queryFn = useCallback(
     async (database: DbLike): Promise<EditCategoryData> => {
@@ -57,8 +58,12 @@ export default function EditCategoryRoute() {
         recurringCountForCategory(database, id, { activeOnly: true }),
       ]);
 
+      if (category) {
+        lastCategoryRef.current = category;
+      }
+
       return {
-        category,
+        category: category ?? (isLeavingRef.current ? lastCategoryRef.current : null),
         existingCategories,
         usageCounts: {
           transactionCount,
@@ -110,7 +115,7 @@ export default function EditCategoryRoute() {
         }}
       />
       <View style={styles.screen}>
-        {loading || !data || !data.category ? (
+        {!data || !data.category ? (
           <View style={styles.loadingContainer}>
             <ActivityIndicator size="large" color={colors.border} />
           </View>
@@ -120,6 +125,9 @@ export default function EditCategoryRoute() {
             initialCategory={data.category}
             existingCategories={data.existingCategories}
             usageCounts={data.usageCounts}
+            onLeavingChange={(leaving) => {
+              isLeavingRef.current = leaving;
+            }}
             onSuccess={handleClose}
             onCancel={handleClose}
           />

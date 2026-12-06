@@ -312,6 +312,7 @@ export default function CategoriesListScreen() {
                                   onPress={() => handleOpenEdit(cat.id)}
                                   style={({ pressed }) => [
                                     styles.archivedInfoPress,
+                                    layoutMode !== 'normal' && styles.archivedInfoPressStacked,
                                     pressed && styles.rowPressed,
                                   ]}
                                 >
@@ -326,15 +327,23 @@ export default function CategoriesListScreen() {
                                   </View>
                                 </Pressable>
 
-                                <Button
-                                  variant="secondary"
-                                  size="sm"
-                                  title="Restore"
-                                  loading={isRestoringThis}
-                                  disabled={Boolean(restoringId)}
-                                  accessibilityLabel={`Restore ${cat.name}`}
-                                  onPress={() => void handleRestore(cat)}
-                                />
+                                <View
+                                  style={
+                                    layoutMode !== 'normal'
+                                      ? styles.restoreActionStacked
+                                      : undefined
+                                  }
+                                >
+                                  <Button
+                                    variant="secondary"
+                                    size="sm"
+                                    title="Restore"
+                                    loading={isRestoringThis}
+                                    disabled={Boolean(restoringId)}
+                                    accessibilityLabel={`Restore ${cat.name}`}
+                                    onPress={() => void handleRestore(cat)}
+                                  />
+                                </View>
                               </View>
                             );
                           })}
@@ -429,6 +438,7 @@ const styles = StyleSheet.create({
     fontSize: fontSizes.xs,
     lineHeight: lineHeights.xs,
     color: colors.textSecondary,
+    flexShrink: 1,
   },
   emptySectionRow: {
     padding: spacing.md,
@@ -440,6 +450,7 @@ const styles = StyleSheet.create({
     fontSize: fontSizes.sm,
     lineHeight: lineHeights.sm,
     color: colors.textSecondary,
+    flexShrink: 1,
   },
   archivedToggle: {
     flexDirection: 'row',
@@ -459,8 +470,8 @@ const styles = StyleSheet.create({
   archivedRowStacked: {
     flexDirection: 'column',
     alignItems: 'flex-start',
+    paddingRight: 0,
     paddingBottom: spacing.sm + 2,
-    paddingLeft: 0,
   },
   archivedInfoPress: {
     flex: 1,
@@ -472,6 +483,14 @@ const styles = StyleSheet.create({
     paddingRight: spacing.sm,
     gap: spacing.sm + 2,
     alignSelf: 'stretch',
+  },
+  archivedInfoPressStacked: {
+    flex: 0,
+    width: '100%',
+    paddingRight: spacing.md,
+  },
+  restoreActionStacked: {
+    paddingHorizontal: spacing.md,
   },
   centerState: {
     flex: 1,
@@ -492,12 +511,14 @@ const styles = StyleSheet.create({
     fontSize: fontSizes.lg,
     lineHeight: lineHeights.lg,
     color: colors.text,
+    flexShrink: 1,
   },
   stateMessage: {
     fontFamily: fonts.medium,
     fontSize: fontSizes.base,
     lineHeight: lineHeights.base,
     color: colors.textSecondary,
+    flexShrink: 1,
   },
   skeletonSection: {
     gap: spacing.sm,
