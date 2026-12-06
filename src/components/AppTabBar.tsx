@@ -13,11 +13,13 @@ import {
   colors,
   fonts,
   fontSizes,
+  lineHeights,
   borderWidths,
   radii,
   spacing,
   shadowOffsets,
 } from '@/theme';
+import { useLayoutMode } from '@/lib/fontScale';
 import {
   HomeIcon,
   ReceiptIcon,
@@ -59,11 +61,17 @@ const TAB_CONFIGS: Record<string, TabConfig> = {
 
 interface TabButtonProps {
   config: TabConfig;
+  displayLabel: string;
   isFocused: boolean;
   onPress: () => void;
 }
 
-const TabButton: React.FC<TabButtonProps> = ({ config, isFocused, onPress }) => {
+const TabButton: React.FC<TabButtonProps> = ({
+  config,
+  displayLabel,
+  isFocused,
+  onPress,
+}) => {
   const [pressAnim] = useState(() => new Animated.Value(0));
 
   const handlePressIn = () => {
@@ -87,7 +95,7 @@ const TabButton: React.FC<TabButtonProps> = ({ config, isFocused, onPress }) => 
     outputRange: [0, 2],
   });
 
-  const { Icon, label } = config;
+  const { Icon } = config;
   const activeColor = colors.text;
   const inactiveColor = colors.textMuted;
   const tint = isFocused ? activeColor : inactiveColor;
@@ -95,7 +103,7 @@ const TabButton: React.FC<TabButtonProps> = ({ config, isFocused, onPress }) => 
   return (
     <Pressable
       accessibilityRole="tab"
-      accessibilityLabel={`${label} tab`}
+      accessibilityLabel={`${config.label} tab`}
       accessibilityState={{ selected: isFocused }}
       onPress={onPress}
       onPressIn={handlePressIn}
@@ -111,8 +119,14 @@ const TabButton: React.FC<TabButtonProps> = ({ config, isFocused, onPress }) => 
         ]}
       >
         <Icon size={22} color={tint} strokeWidth={isFocused ? 2.2 : 1.8} />
-        <Text style={[styles.tabLabel, { color: tint }]} maxFontSizeMultiplier={1.3}>
-          {label}
+        <Text
+          style={[styles.tabLabel, { color: tint }]}
+          numberOfLines={1}
+          adjustsFontSizeToFit={true}
+          minimumFontScale={0.7}
+          maxFontSizeMultiplier={1.2}
+        >
+          {displayLabel}
         </Text>
       </Animated.View>
     </Pressable>
@@ -181,17 +195,23 @@ const CenterAddButton: React.FC<CenterAddButtonProps> = ({ onPress }) => {
   );
 };
 
+export interface AppTabBarProps extends BottomTabBarProps {
+  shortLabels?: Partial<Record<string, string>>;
+}
+
 /**
  * Custom Tab Bar for Where Did It Go?
  * Implements 4 tabs (Home, Transactions, Goals, Insights) with the
  * big yellow "+" Add button in the center.
  */
-export const AppTabBar: React.FC<BottomTabBarProps> = ({
+export const AppTabBar: React.FC<AppTabBarProps> = ({
   state,
   navigateToTab,
   emitter,
+  shortLabels,
 }) => {
   const insets = useSafeAreaInsets();
+  const layoutMode = useLayoutMode();
 
   const handleAddPress = () => {
     router.push('/add');
@@ -214,6 +234,11 @@ export const AppTabBar: React.FC<BottomTabBarProps> = ({
       return null;
     }
 
+    const displayLabel =
+      layoutMode === 'xlarge' && shortLabels?.[routeName]
+        ? shortLabels[routeName]!
+        : config.label;
+
     const onPress = () => {
       const event = emitter.emit({
         type: 'tabPress',
@@ -230,6 +255,7 @@ export const AppTabBar: React.FC<BottomTabBarProps> = ({
       <TabButton
         key={route.key}
         config={config}
+        displayLabel={displayLabel}
         isFocused={isFocused}
         onPress={onPress}
       />
@@ -274,16 +300,21 @@ const styles = StyleSheet.create({
     minHeight: 48,
     minWidth: 48,
     paddingVertical: spacing.xs,
+    paddingHorizontal: 2,
   },
   tabContent: {
+    width: '100%',
     alignItems: 'center',
     justifyContent: 'center',
   },
   tabLabel: {
     fontFamily: fonts.bold,
     fontSize: fontSizes.xs, // 12px (minimum text size requirement)
-    letterSpacing: 0.5,
+    lineHeight: lineHeights.xs,
+    letterSpacing: 0.3,
     marginTop: 3,
+    textAlign: 'center',
+    width: '100%',
   },
   centerAddWrapper: {
     width: 60,

@@ -463,7 +463,7 @@ export default function TransactionsScreen() {
         </View>
       );
     },
-    [dayAggregates, currencyInfo, handleEdit, handleDelete]
+    [dayAggregates, currencyInfo, handleEdit, handleDelete, layoutMode]
   );
 
   // List header component containing Title, Search, Chips, and Totals Card
@@ -523,8 +523,13 @@ export default function TransactionsScreen() {
         </View>
 
         {/* Search Field & Filters Button */}
-        <View style={styles.searchRow}>
-          <View style={styles.searchFieldWrapper}>
+        <View style={[styles.searchRow, layoutMode === 'xlarge' && styles.searchRowStacked]}>
+          <View
+            style={[
+              styles.searchFieldWrapper,
+              layoutMode === 'xlarge' && styles.searchFieldWrapperStacked,
+            ]}
+          >
             <SearchIcon size={18} color={colors.textMuted} />
             <TextInput
               style={styles.searchInput}
@@ -551,7 +556,7 @@ export default function TransactionsScreen() {
             accessibilityRole="button"
             accessibilityLabel={`Filters, ${activeFiltersCount} active`}
             onPress={() => setIsFilterSheetVisible(true)}
-            style={styles.filtersBtn}
+            style={[styles.filtersBtn, layoutMode === 'xlarge' && styles.filtersBtnStacked]}
           >
             <FilterIcon size={16} color={colors.text} strokeWidth={2.2} />
             <Text style={styles.filtersBtnText}>Filters</Text>
@@ -631,7 +636,7 @@ export default function TransactionsScreen() {
                     style={[styles.totalsColValue, styles.incomeValue]}
                     numberOfLines={1}
                     adjustsFontSizeToFit={true}
-                    minimumFontScale={0.7}
+                    minimumFontScale={0.55}
                   >
                     +{currencyInfo.symbol}
                     {formatMinorUnits(totals.income, currencyInfo.decimals)}
@@ -651,7 +656,7 @@ export default function TransactionsScreen() {
                     style={[styles.totalsColValue, styles.spentValue]}
                     numberOfLines={1}
                     adjustsFontSizeToFit={true}
-                    minimumFontScale={0.7}
+                    minimumFontScale={0.55}
                   >
                     -{currencyInfo.symbol}
                     {formatMinorUnits(totals.spent, currencyInfo.decimals)}
@@ -674,7 +679,7 @@ export default function TransactionsScreen() {
                     ]}
                     numberOfLines={1}
                     adjustsFontSizeToFit={true}
-                    minimumFontScale={0.7}
+                    minimumFontScale={0.55}
                   >
                     {totals.net >= 0 ? '+' : '-'}
                     {currencyInfo.symbol}
@@ -877,8 +882,10 @@ const styles = StyleSheet.create({
   },
   titleRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: spacing.xs,
   },
   titleRowStacked: {
     flexDirection: 'column',
@@ -890,6 +897,7 @@ const styles = StyleSheet.create({
     fontSize: fontSizes['2xl'], // 24px
     lineHeight: lineHeights['2xl'],
     color: colors.text,
+    flexShrink: 1,
   },
   monthPill: {
     flexDirection: 'row',
@@ -899,7 +907,8 @@ const styles = StyleSheet.create({
     borderWidth: borderWidths.regular,
     borderColor: colors.border,
     borderRadius: radii.full,
-    minHeight: 40,
+    minHeight: 48,
+    maxWidth: '100%',
     paddingVertical: spacing.xs,
     paddingHorizontal: spacing.sm + 2,
   },
@@ -908,8 +917,11 @@ const styles = StyleSheet.create({
     fontSize: fontSizes.xs,
     color: colors.text,
     letterSpacing: 0.5,
+    flexShrink: 1,
   },
   monthArrowBtn: {
+    minWidth: 44,
+    minHeight: 44,
     padding: 2,
     alignItems: 'center',
     justifyContent: 'center',
@@ -927,8 +939,13 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     alignItems: 'center',
   },
+  searchRowStacked: {
+    flexDirection: 'column',
+    alignItems: 'stretch',
+  },
   searchFieldWrapper: {
     flex: 1,
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: colors.surface,
@@ -939,16 +956,21 @@ const styles = StyleSheet.create({
     minHeight: 48,
     gap: spacing.xs,
   },
+  searchFieldWrapperStacked: {
+    flex: 0,
+    width: '100%',
+  },
   searchInput: {
     flex: 1,
     fontFamily: fonts.medium,
     fontSize: fontSizes.sm,
     color: colors.text,
-    paddingVertical: 0,
+    paddingVertical: spacing.xs,
   },
   filtersBtn: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     backgroundColor: colors.surface,
     borderWidth: borderWidths.regular,
     borderColor: colors.border,
@@ -956,6 +978,9 @@ const styles = StyleSheet.create({
     minHeight: 48,
     paddingHorizontal: spacing.sm + 2,
     gap: spacing.xs,
+  },
+  filtersBtnStacked: {
+    alignSelf: 'flex-start',
   },
   filtersBtnText: {
     fontFamily: fonts.bold,
@@ -1014,10 +1039,14 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   chipRemoveBtn: {
+    minWidth: 28,
+    minHeight: 28,
     alignItems: 'center',
     justifyContent: 'center',
   },
   addFilterChip: {
+    minHeight: 36,
+    justifyContent: 'center',
     borderWidth: borderWidths.regular,
     borderStyle: 'dashed',
     borderColor: colors.border,
@@ -1032,6 +1061,8 @@ const styles = StyleSheet.create({
     color: colors.text,
   },
   clearAllBtn: {
+    minHeight: 36,
+    justifyContent: 'center',
     paddingVertical: spacing.xs - 2,
     paddingHorizontal: spacing.xs,
   },
@@ -1069,18 +1100,22 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   totalsColStacked: {
+    flex: 0,
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
     alignItems: 'center',
     width: '100%',
     minHeight: 28,
+    gap: spacing.xs,
   },
   totalsColLabel: {
     fontFamily: fonts.bold,
-    fontSize: 10,
+    fontSize: fontSizes.xs,
     letterSpacing: 0.8,
     color: colors.textSecondary,
     marginBottom: 4,
+    flexShrink: 1,
   },
   totalsColValue: {
     fontFamily: fonts.bold,
@@ -1121,6 +1156,8 @@ const styles = StyleSheet.create({
     fontFamily: fonts.bold,
     fontSize: fontSizes.xs,
     color: colors.negative,
+    flexShrink: 1,
+    textAlign: 'center',
   },
   totalsErrorText: {
     fontFamily: fonts.bold,
@@ -1161,6 +1198,7 @@ const styles = StyleSheet.create({
     fontFamily: fonts.bold,
     fontSize: 11,
     letterSpacing: 0.5,
+    flexShrink: 1,
   },
   groupTagTextToday: {
     color: colors.white,
@@ -1173,6 +1211,7 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: colors.textSecondary,
     letterSpacing: 0.5,
+    flexShrink: 1,
   },
   groupSummaryPositive: {
     color: colors.positive,

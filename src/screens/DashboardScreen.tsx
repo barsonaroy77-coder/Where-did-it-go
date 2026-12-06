@@ -29,6 +29,7 @@ import {
 import { Penny } from '@/components/illustrations';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
+import { CardHeader } from '@/components/CardHeader';
 import { SegmentedProgress } from '@/components/SegmentedProgress';
 import { BarChart, BarChartItem, LineChart, MonthlyChartPoint, buildChartCaption } from '@/components/charts';
 import { TransactionRowItem } from '@/components/transaction';
@@ -447,12 +448,7 @@ export const DashboardScreen: React.FC = () => {
             {/* Top row: Label + (i) info button on left; Green savings rate chip on right */}
             <View style={styles.heroHeaderRow}>
               <View style={styles.heroLabelGroup}>
-                <Text
-                  style={styles.heroSavedLabel}
-                  numberOfLines={1}
-                  adjustsFontSizeToFit={true}
-                  minimumFontScale={0.7}
-                >
+                <Text style={styles.heroSavedLabel}>
                   {isCurrentMonth ? 'Saved this month' : `Saved in ${monthName}`}
                 </Text>
                 {isCurrentMonth ? (
@@ -512,7 +508,7 @@ export const DashboardScreen: React.FC = () => {
                   style={[styles.subCardAmount, styles.incomeAmount]}
                   numberOfLines={1}
                   adjustsFontSizeToFit={true}
-                  minimumFontScale={0.7}
+                  minimumFontScale={0.5}
                 >
                   {incomeFormatted}
                 </Text>
@@ -528,7 +524,7 @@ export const DashboardScreen: React.FC = () => {
                   style={[styles.subCardAmount, styles.spentAmount]}
                   numberOfLines={1}
                   adjustsFontSizeToFit={true}
-                  minimumFontScale={0.7}
+                  minimumFontScale={0.5}
                 >
                   {spentFormatted}
                 </Text>
@@ -570,13 +566,8 @@ export const DashboardScreen: React.FC = () => {
                     <View style={styles.cardShadow} />
                     <View style={styles.cardSurface}>
                       <View style={[styles.goalHeaderRow, layoutMode !== 'normal' && styles.goalHeaderRowStacked]}>
-                        <View style={styles.goalTitleGroup}>
-                          <Text
-                            style={styles.goalName}
-                            numberOfLines={2}
-                            adjustsFontSizeToFit={true}
-                            minimumFontScale={0.8}
-                          >
+                        <View style={[styles.goalTitleGroup, layoutMode !== 'normal' && styles.goalTitleGroupStacked]}>
+                          <Text style={styles.goalName}>
                             {goal.name}
                           </Text>
                           <Text style={styles.goalTarget}>
@@ -651,7 +642,7 @@ export const DashboardScreen: React.FC = () => {
             >
               <View style={styles.cardShadow} />
               <View style={[styles.cardSurface, styles.emptyGoalSurface, layoutMode !== 'normal' && styles.emptyGoalSurfaceStacked]}>
-                <View style={styles.emptyGoalTextGroup}>
+                <View style={[styles.emptyGoalTextGroup, layoutMode !== 'normal' && styles.emptyGoalTextGroupStacked]}>
                   <Text style={styles.emptyGoalTitle}>Set a savings goal</Text>
                   <Text style={styles.emptyGoalSubtitle}>
                     Plan your target savings for {monthName}
@@ -723,24 +714,12 @@ export const DashboardScreen: React.FC = () => {
         <View style={styles.sectionWrapper}>
           <View style={styles.cardShadow} />
           <View style={styles.cardSurface}>
-            <View
-              style={[
-                styles.recentHeaderRow,
-                layoutMode !== 'normal' && styles.recentHeaderRowStacked,
-              ]}
-            >
-              <Text style={styles.cardHeaderTitle}>
-                Savings trend, last 6 months
-              </Text>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="See insights"
-                onPress={() => router.push('/(tabs)/insights')}
-                hitSlop={8}
-              >
-                <Text style={styles.seeAllRecentText}>See insights →</Text>
-              </Pressable>
-            </View>
+            <CardHeader
+              title="Savings trend, last 6 months"
+              linkLabel="See insights →"
+              linkAccessibilityLabel="See insights"
+              onLinkPress={() => router.push('/(tabs)/insights')}
+            />
 
             <LineChart
               items={savings6MonthsItems}
@@ -759,21 +738,12 @@ export const DashboardScreen: React.FC = () => {
           <View style={styles.cardShadow} />
           <View style={styles.cardSurface}>
             {/* Header with Title and "See all" link */}
-            <View style={[styles.recentHeaderRow, layoutMode !== 'normal' && styles.recentHeaderRowStacked]}>
-              <Text style={styles.cardHeaderTitle}>
-                {isCurrentMonth ? 'Where did it go today?' : `Where did it go in ${monthName}?`}
-              </Text>
-              {data?.recent && data.recent.length > 0 ? (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="See all transactions"
-                  onPress={() => router.push('/(tabs)/transactions')}
-                  hitSlop={8}
-                >
-                  <Text style={styles.seeAllRecentText}>SEE ALL →</Text>
-                </Pressable>
-              ) : null}
-            </View>
+            <CardHeader
+              title={isCurrentMonth ? 'Where did it go today?' : `Where did it go in ${monthName}?`}
+              linkLabel={data?.recent && data.recent.length > 0 ? 'SEE ALL →' : undefined}
+              linkAccessibilityLabel="See all transactions"
+              onLinkPress={() => router.push('/(tabs)/transactions')}
+            />
 
             {/* Transaction List or Penny Empty State */}
             {data?.recent && data.recent.length > 0 ? (
@@ -880,7 +850,7 @@ const styles = StyleSheet.create({
 
   // Skeleton Styles
   skeletonMonthPill: {
-    height: 44,
+    minHeight: 48,
     backgroundColor: '#E5E5E5',
     borderRadius: radii.full,
     borderWidth: borderWidths.regular,
@@ -888,7 +858,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   skeletonHeroCard: {
-    height: 220,
+    minHeight: 220,
     backgroundColor: '#E5E5E5',
     borderRadius: radii.md,
     borderWidth: borderWidths.thick,
@@ -896,7 +866,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   skeletonCard: {
-    height: 140,
+    minHeight: 140,
     backgroundColor: '#E5E5E5',
     borderRadius: radii.md,
     borderWidth: borderWidths.regular,
@@ -927,11 +897,12 @@ const styles = StyleSheet.create({
     borderWidth: borderWidths.regular,
     borderColor: colors.border,
     borderRadius: radii.full,
-    paddingVertical: spacing.xs + 2,
-    paddingHorizontal: spacing.sm,
+    minHeight: 48,
+    paddingHorizontal: spacing.xs,
   },
   monthArrowBtn: {
-    padding: spacing.xs,
+    minWidth: 48,
+    minHeight: 48,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -986,13 +957,15 @@ const styles = StyleSheet.create({
   heroLabelGroup: {
     flexDirection: 'row',
     alignItems: 'center',
-    flexWrap: 'nowrap',
+    flexWrap: 'wrap',
     gap: spacing.xs,
     flexShrink: 1,
+    maxWidth: '100%',
   },
   heroSavedLabel: {
     fontFamily: fonts.bold,
     fontSize: fontSizes.sm,
+    lineHeight: lineHeights.sm,
     color: colors.text,
     letterSpacing: 0.5,
     flexShrink: 1,
@@ -1009,7 +982,8 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   infoBtn: {
-    padding: 2,
+    minWidth: 44,
+    minHeight: 44,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1021,11 +995,13 @@ const styles = StyleSheet.create({
     borderWidth: borderWidths.regular,
     borderColor: colors.border,
     alignSelf: 'flex-start',
+    maxWidth: '100%',
   },
   savingsRateText: {
     fontFamily: fonts.bold,
     fontSize: fontSizes.xs,
     color: colors.white,
+    flexShrink: 1,
   },
   savedAmountRow: {
     marginVertical: spacing.xs,
@@ -1050,12 +1026,14 @@ const styles = StyleSheet.create({
     borderWidth: borderWidths.regular,
     borderColor: colors.border,
     marginVertical: spacing.xs,
+    maxWidth: '100%',
   },
   deficitText: {
     fontFamily: fonts.bold,
     fontSize: fontSizes.xs,
     lineHeight: lineHeights.xs,
     color: colors.negative,
+    flexShrink: 1,
   },
   subCardsRow: {
     flexDirection: 'row',
@@ -1081,6 +1059,7 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     letterSpacing: 0.5,
     marginBottom: 2,
+    flexShrink: 1,
   },
   subCardAmount: {
     fontFamily: fonts.bold,
@@ -1099,6 +1078,7 @@ const styles = StyleSheet.create({
     fontSize: fontSizes.xs,
     color: colors.textSecondary,
     flexWrap: 'wrap',
+    flexShrink: 1,
   },
 
   // Common Card Wrapper & Surface (for Goals, Spending, Recent)
@@ -1154,16 +1134,26 @@ const styles = StyleSheet.create({
     minWidth: 140,
     marginRight: spacing.sm,
   },
+  goalTitleGroupStacked: {
+    flex: 0,
+    width: '100%',
+    minWidth: 0,
+    marginRight: 0,
+  },
   goalName: {
     fontFamily: fonts.bold,
     fontSize: fontSizes.base,
+    lineHeight: lineHeights.base,
     color: colors.text,
+    flexShrink: 1,
   },
   goalTarget: {
     fontFamily: fonts.regular,
     fontSize: fontSizes.xs,
+    lineHeight: lineHeights.xs,
     color: colors.textSecondary,
     marginTop: 2,
+    flexShrink: 1,
   },
   goalChip: {
     backgroundColor: colors.background,
@@ -1207,14 +1197,20 @@ const styles = StyleSheet.create({
   },
   seeAllGoalsLink: {
     alignSelf: 'flex-end',
+    minHeight: 48,
+    minWidth: 48,
+    justifyContent: 'center',
     paddingVertical: spacing.xs,
     paddingHorizontal: spacing.xs,
+    maxWidth: '100%',
   },
   seeAllGoalsText: {
     fontFamily: fonts.bold,
     fontSize: fontSizes.xs,
+    lineHeight: lineHeights.xs,
     color: colors.text,
     textDecorationLine: 'underline',
+    flexShrink: 1,
   },
   emptyGoalWrapper: {
     position: 'relative',
@@ -1235,16 +1231,25 @@ const styles = StyleSheet.create({
     flex: 1,
     marginRight: spacing.sm,
   },
+  emptyGoalTextGroupStacked: {
+    flex: 0,
+    width: '100%',
+    marginRight: 0,
+  },
   emptyGoalTitle: {
     fontFamily: fonts.bold,
     fontSize: fontSizes.base,
+    lineHeight: lineHeights.base,
     color: colors.text,
+    flexShrink: 1,
   },
   emptyGoalSubtitle: {
     fontFamily: fonts.regular,
     fontSize: fontSizes.xs,
+    lineHeight: lineHeights.xs,
     color: colors.textSecondary,
     marginTop: 2,
+    flexShrink: 1,
   },
   emptyGoalAddBtn: {
     backgroundColor: colors.accent,
@@ -1314,25 +1319,6 @@ const styles = StyleSheet.create({
   },
 
   // e. Recent Card
-  recentHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    flexWrap: 'wrap',
-    rowGap: spacing.xs,
-    marginBottom: spacing.xs,
-  },
-  recentHeaderRowStacked: {
-    flexDirection: 'column',
-    alignItems: 'flex-start',
-    gap: spacing.xs,
-  },
-  seeAllRecentText: {
-    fontFamily: fonts.bold,
-    fontSize: fontSizes.xs,
-    color: colors.text,
-    letterSpacing: 0.5,
-  },
   recentListContainer: {
     marginTop: spacing.xs,
     borderTopWidth: 1,
@@ -1351,6 +1337,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: spacing.sm,
     marginBottom: spacing.md,
+    flexShrink: 1,
   },
   addFirstButton: {
     minWidth: 180,

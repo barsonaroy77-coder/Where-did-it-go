@@ -55,7 +55,9 @@ export const MonthlyNumbersSection: React.FC<MonthlyNumbersSectionProps> = React
             isStacked && styles.footerRowStacked,
           ]}
         >
-          <Text style={styles.captionText}>{caption}</Text>
+          <Text style={[styles.captionText, isStacked && styles.captionTextStacked]}>
+            {caption}
+          </Text>
 
           {items.length > 0 ? (
             <Pressable
@@ -173,8 +175,13 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     flex: 1,
   },
+  captionTextStacked: {
+    flex: 0,
+    width: '100%',
+  },
   toggleBtn: {
-    minHeight: 36,
+    minHeight: 48,
+    minWidth: 48,
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
     borderWidth: borderWidths.regular,

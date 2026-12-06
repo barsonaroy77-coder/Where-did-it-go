@@ -3,6 +3,8 @@ export type { ButtonProps, ButtonVariant, ButtonSize } from './Button';
 
 export { Card } from './Card';
 export type { CardProps, CardVariant } from './Card';
+export { CardHeader } from './CardHeader';
+export type { CardHeaderProps } from './CardHeader';
 
 export { Input } from './Input';
 export type { InputProps } from './Input';

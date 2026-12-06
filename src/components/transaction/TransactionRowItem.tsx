@@ -21,6 +21,7 @@ import { TrashIcon } from '@/components/icons';
 import { CategoryIconBox } from '@/components/CategoryIconBox';
 import { formatMinorUnits } from '@/lib/money';
 import { resolveTransactionTitles } from '@/lib/transactionsFilters';
+import { useLayoutMode } from '@/lib/fontScale';
 
 export interface TransactionRowItemProps {
   transaction: TransactionWithCategoryRow;
@@ -62,6 +63,8 @@ export const TransactionRowItemComponent: React.FC<TransactionRowItemProps> = ({
   currencySymbol,
   currencyDecimals,
 }) => {
+  const layoutMode = useLayoutMode();
+  const isStacked = layoutMode === 'xlarge';
   const swipeableRef = useRef<SwipeableMethods>(null);
 
   const { title, subtitle } = resolveTransactionTitles(
@@ -145,44 +148,46 @@ export const TransactionRowItemComponent: React.FC<TransactionRowItemProps> = ({
         ]}
         onAccessibilityAction={handleAccessibilityAction}
         onPress={handleRowPress}
-        style={styles.rowSurface}
+        style={[styles.rowSurface, isStacked && styles.rowSurfaceStacked]}
       >
-        {/* Category Icon */}
-        <CategoryIconBox
-          iconName={transaction.category_icon}
-          color={transaction.category_color}
-          categoryName={transaction.category_name}
-          strokeWidth={2.2}
-        />
+        <View style={[styles.rowTopContent, isStacked && styles.rowTopContentStacked]}>
+          {/* Category Icon */}
+          <CategoryIconBox
+            iconName={transaction.category_icon}
+            color={transaction.category_color}
+            categoryName={transaction.category_name}
+            strokeWidth={2.2}
+          />
 
-        {/* Text column: Title (note or category) & Subtitle (category if note exists) */}
-        <View style={styles.detailsColumn}>
-          <View style={styles.titleRow}>
-            <Text style={styles.rowTitle}>
-              {title}
-            </Text>
-            {hasSyncDot ? (
-              <View
-                style={[
-                  styles.syncDot,
-                  transaction.sync_state === 'conflict'
-                    ? styles.syncDotConflict
-                    : styles.syncDotPending,
-                ]}
-                accessibilityLabel={syncLabel}
-              />
+          {/* Text column: Title (note or category) & Subtitle (category if note exists) */}
+          <View style={styles.detailsColumn}>
+            <View style={styles.titleRow}>
+              <Text style={styles.rowTitle}>
+                {title}
+              </Text>
+              {hasSyncDot ? (
+                <View
+                  style={[
+                    styles.syncDot,
+                    transaction.sync_state === 'conflict'
+                      ? styles.syncDotConflict
+                      : styles.syncDotPending,
+                  ]}
+                  accessibilityLabel={syncLabel}
+                />
+              ) : null}
+            </View>
+
+            {subtitle ? (
+              <Text style={styles.rowSubtitle}>
+                {subtitle}
+              </Text>
             ) : null}
           </View>
-
-          {subtitle ? (
-            <Text style={styles.rowSubtitle}>
-              {subtitle}
-            </Text>
-          ) : null}
         </View>
 
         {/* Amount */}
-        <View style={styles.amountContainer}>
+        <View style={[styles.amountContainer, isStacked && styles.amountContainerStacked]}>
           <Text
             style={[
               styles.amountText,
@@ -213,13 +218,32 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     gap: spacing.sm + 2,
   },
+  rowSurfaceStacked: {
+    flexDirection: 'column',
+    alignItems: 'flex-start',
+    gap: spacing.xs,
+  },
+  rowTopContent: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm + 2,
+    minWidth: 0,
+  },
+  rowTopContentStacked: {
+    flex: 0,
+    width: '100%',
+    alignItems: 'flex-start',
+  },
   detailsColumn: {
     flex: 1,
+    minWidth: 0,
     justifyContent: 'center',
   },
   titleRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexWrap: 'wrap',
     gap: spacing.xs,
   },
   rowTitle: {
@@ -235,6 +259,7 @@ const styles = StyleSheet.create({
     lineHeight: lineHeights.xs,
     color: colors.textSecondary,
     marginTop: 2,
+    flexShrink: 1,
   },
   syncDot: {
     width: 6,
@@ -255,11 +280,15 @@ const styles = StyleSheet.create({
     paddingLeft: spacing.xs,
     flexShrink: 0,
   },
+  amountContainerStacked: {
+    alignItems: 'flex-start',
+    paddingLeft: 40 + spacing.sm + 2,
+  },
   amountText: {
     fontFamily: fonts.bold,
     fontSize: fontSizes.base,
     lineHeight: lineHeights.base,
-    flexShrink: 0,
+    flexShrink: 1,
   },
   amountIncome: {
     color: colors.positive,

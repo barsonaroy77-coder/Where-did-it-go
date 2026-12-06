@@ -237,7 +237,12 @@ export default function GoalsTabRoute() {
                       layoutMode !== 'normal' && styles.goalHeaderRowStacked,
                     ]}
                   >
-                    <View style={styles.goalTitleGroup}>
+                    <View
+                      style={[
+                        styles.goalTitleGroup,
+                        layoutMode !== 'normal' && styles.goalTitleGroupStacked,
+                      ]}
+                    >
                       <Text style={styles.goalName}>{goal.name}</Text>
                       <Text style={styles.goalTarget}>Target: {targetFormatted}</Text>
                     </View>
@@ -347,7 +352,12 @@ export default function GoalsTabRoute() {
                                 layoutMode === 'xlarge' && styles.otherRowContentStacked,
                               ]}
                             >
-                              <View style={styles.otherRowTextCol}>
+                              <View
+                                style={[
+                                  styles.otherRowTextCol,
+                                  layoutMode === 'xlarge' && styles.otherRowTextColStacked,
+                                ]}
+                              >
                                 <Text style={styles.otherGoalName}>{goal.name}</Text>
                                 <Text style={styles.otherGoalMeta}>
                                   Target: {targetFormatted} · {formatShortMonthYear(goal.month)}
@@ -386,7 +396,12 @@ export default function GoalsTabRoute() {
             layoutMode === 'xlarge' && styles.budgetsCardFaceStacked,
           ]}
         >
-          <View style={styles.budgetsCardTextCol}>
+          <View
+            style={[
+              styles.budgetsCardTextCol,
+              layoutMode === 'xlarge' && styles.budgetsCardTextColStacked,
+            ]}
+          >
             <Text style={styles.budgetsCardTitle}>Budgets</Text>
             <Text style={styles.budgetsCardSubtitle}>
               Monthly category spending limits
@@ -501,6 +516,10 @@ const styles = StyleSheet.create({
     gap: 2,
     flexShrink: 1,
   },
+  goalTitleGroupStacked: {
+    flex: 0,
+    width: '100%',
+  },
   goalName: {
     fontFamily: fonts.bold,
     fontSize: fontSizes.lg,
@@ -558,6 +577,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     minHeight: 48,
     paddingVertical: spacing.xs,
+    gap: spacing.sm,
   },
   sectionTitle: {
     fontFamily: fonts.bold,
@@ -608,6 +628,10 @@ const styles = StyleSheet.create({
     gap: 2,
     flexShrink: 1,
   },
+  otherRowTextColStacked: {
+    flex: 0,
+    width: '100%',
+  },
   otherGoalName: {
     fontFamily: fonts.bold,
     fontSize: fontSizes.base,
@@ -650,6 +674,10 @@ const styles = StyleSheet.create({
     gap: 2,
     flexShrink: 1,
   },
+  budgetsCardTextColStacked: {
+    flex: 0,
+    width: '100%',
+  },
   budgetsCardTitle: {
     fontFamily: fonts.bold,
     fontSize: fontSizes.base,
@@ -667,6 +695,7 @@ const styles = StyleSheet.create({
   budgetsRightGroup: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexWrap: 'wrap',
     gap: spacing.sm,
   },
   budgetsCountBadge: {

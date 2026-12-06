@@ -305,25 +305,25 @@ export const InsightsScreen: React.FC = () => {
                   isStacked && styles.compareBoxesRowStacked,
                 ]}
               >
-                <View style={styles.compareBox}>
+                <View style={[styles.compareBox, isStacked && styles.compareBoxStacked]}>
                   <Text style={styles.compareBoxLabel}>{monthName}</Text>
                   <Text
                     style={styles.compareBoxAmount}
                     numberOfLines={1}
                     adjustsFontSizeToFit={true}
-                    minimumFontScale={0.65}
+                    minimumFontScale={0.55}
                   >
                     {currentSpentFormatted}
                   </Text>
                 </View>
 
-                <View style={styles.compareBox}>
+                <View style={[styles.compareBox, isStacked && styles.compareBoxStacked]}>
                   <Text style={styles.compareBoxLabel}>{prevMonthName}</Text>
                   <Text
                     style={styles.compareBoxAmount}
                     numberOfLines={1}
                     adjustsFontSizeToFit={true}
-                    minimumFontScale={0.65}
+                    minimumFontScale={0.55}
                   >
                     {previousSpentFormatted}
                   </Text>
@@ -586,12 +586,17 @@ const styles = StyleSheet.create({
     padding: spacing.sm + 2,
     justifyContent: 'center',
   },
+  compareBoxStacked: {
+    flex: 0,
+    width: '100%',
+  },
   compareBoxLabel: {
     fontFamily: fonts.bold,
     fontSize: fontSizes.xs,
     lineHeight: lineHeights.xs,
     color: colors.textSecondary,
     marginBottom: 2,
+    flexShrink: 1,
   },
   compareBoxAmount: {
     fontFamily: fonts.bold,
@@ -639,6 +644,8 @@ const styles = StyleSheet.create({
   },
   rangeToggleGroup: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
+    maxWidth: '100%',
     borderWidth: borderWidths.regular,
     borderColor: colors.border,
     borderRadius: radii.sm,
@@ -646,7 +653,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   rangeBtn: {
-    minHeight: 36,
+    minHeight: 44,
+    minWidth: 48,
     paddingHorizontal: spacing.sm + 2,
     paddingVertical: spacing.xs,
     alignItems: 'center',

@@ -5,7 +5,12 @@ import { AppHeader, AppTabBar } from '@/components';
 export default function TabsLayout() {
   return (
     <Tabs
-      tabBar={(props) => <AppTabBar {...props} />}
+      tabBar={(props) => (
+        <AppTabBar
+          {...props}
+          shortLabels={{ transactions: 'Logs' }}
+        />
+      )}
       screenOptions={{
         header: (props) => <AppHeader {...props} />,
         headerShown: true,
