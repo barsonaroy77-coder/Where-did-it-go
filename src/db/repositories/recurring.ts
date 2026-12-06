@@ -153,7 +153,8 @@ export async function createRecurring(
         throw new Error('Simulated failure after row write');
       }
 
-      // Outbox payload with ONLY writable fields accepted by apply_mutation
+      // Outbox payload with ONLY writable fields accepted by apply_mutation.
+      // next_date is included on create because apply_mutation requires it.
       const payload: Record<string, unknown> = {
         type: input.type,
         amount: input.amount,
@@ -332,18 +333,19 @@ export async function updateRecurring(
         throw new Error('Simulated failure after row write');
       }
 
-      const payload: Record<string, unknown> = {
-        type: merged.type,
-        amount: merged.amount,
-        category_id: merged.category_id,
-        note,
-        frequency: merged.frequency,
-        start_date: merged.start_date,
-        next_date: merged.next_date,
-        schedule_timezone: merged.schedule_timezone,
-        anchor_day: merged.anchor_day,
-        is_active: Boolean(merged.is_active),
-      };
+      // Build update payload with ONLY explicitly provided writable fields.
+      // Server-controlled fields (including next_date once created) are omitted unless explicitly provided.
+      const payload: Record<string, unknown> = {};
+      if (input.type !== undefined) payload.type = merged.type;
+      if (input.amount !== undefined) payload.amount = merged.amount;
+      if (input.category_id !== undefined) payload.category_id = merged.category_id;
+      if (input.note !== undefined) payload.note = note;
+      if (input.frequency !== undefined) payload.frequency = merged.frequency;
+      if (input.start_date !== undefined) payload.start_date = merged.start_date;
+      if (input.next_date !== undefined) payload.next_date = merged.next_date;
+      if (input.schedule_timezone !== undefined) payload.schedule_timezone = merged.schedule_timezone;
+      if (input.anchor_day !== undefined) payload.anchor_day = merged.anchor_day;
+      if (input.is_active !== undefined) payload.is_active = Boolean(merged.is_active);
 
       await recordOutboxMutation(db, {
         tableName: 'recurring',
@@ -464,4 +466,14 @@ export async function listRecurring(db: DbLike): Promise<RecurringRow[]> {
   return db.getAllAsync<RecurringRow>(
     'SELECT * FROM recurring WHERE deleted_at IS NULL ORDER BY created_at ASC;'
   );
+}
+
+/**
+ * Returns the count of active, non-deleted recurring rules.
+ */
+export async function countActiveRecurring(db: DbLike): Promise<number> {
+  const row = await db.getFirstAsync<{ count: number }>(
+    'SELECT COUNT(*) AS count FROM recurring WHERE is_active = 1 AND deleted_at IS NULL;'
+  );
+  return row?.count ?? 0;
 }

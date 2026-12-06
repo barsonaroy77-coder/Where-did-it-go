@@ -154,6 +154,48 @@ function RootNavigator({ fontsLoaded }: { fontsLoaded: boolean }) {
             title: 'Edit Budget',
           }}
         />
+        <Stack.Screen
+          name="settings/recurring/index"
+          options={{
+            headerShown: false,
+            title: 'Recurring rules',
+          }}
+        />
+        <Stack.Screen
+          name="settings/recurring/new"
+          options={{
+            headerShown: false,
+            title: 'New Recurring Rule',
+          }}
+        />
+        <Stack.Screen
+          name="settings/recurring/[id]"
+          options={{
+            headerShown: false,
+            title: 'Edit Recurring Rule',
+          }}
+        />
+        <Stack.Screen
+          name="settings/export"
+          options={{
+            headerShown: false,
+            title: 'Export CSV',
+          }}
+        />
+        <Stack.Screen
+          name="settings/sync"
+          options={{
+            headerShown: false,
+            title: 'Sync',
+          }}
+        />
+        <Stack.Screen
+          name="settings/about"
+          options={{
+            headerShown: false,
+            title: 'About',
+          }}
+        />
       </Stack.Protected>
 
       {/* Onboarding route: reachable only when signed in with no profile */}

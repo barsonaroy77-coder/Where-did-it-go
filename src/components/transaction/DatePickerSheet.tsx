@@ -24,7 +24,7 @@ import {
   todayLocal,
   isValidDateString,
 } from '@/lib/dates';
-import { isDateInRange, MIN_TRANSACTION_DATE } from '@/lib/transactionForm';
+import { MIN_TRANSACTION_DATE } from '@/lib/transactionForm';
 
 export interface DatePickerSheetProps {
   visible: boolean;
@@ -32,6 +32,8 @@ export interface DatePickerSheetProps {
   onSelectDate: (date: string) => void;
   onClose: () => void;
   today?: string;
+  minDate?: string;
+  maxDate?: string;
 }
 
 const MONTH_NAMES = [
@@ -57,20 +59,29 @@ export const DatePickerSheet: React.FC<DatePickerSheetProps> = ({
   onSelectDate,
   onClose,
   today: propToday,
+  minDate: propMinDate,
+  maxDate: propMaxDate,
 }) => {
   const today = propToday ?? todayLocal();
+  const effectiveMinDate =
+    propMinDate && isValidDateString(propMinDate) ? propMinDate : MIN_TRANSACTION_DATE;
+  const effectiveMaxDate =
+    propMaxDate && isValidDateString(propMaxDate) ? propMaxDate : today;
   const currentMonthKey = monthKey(today);
-  const minMonthKey = monthKey(MIN_TRANSACTION_DATE); // '2000-01'
+  const minMonthKey = monthKey(effectiveMinDate);
+  const maxMonthKey = monthKey(effectiveMaxDate);
 
   const initialViewMonth = useMemo(() => {
     if (isValidDateString(selectedDate)) {
       const key = monthKey(selectedDate);
-      if (key <= currentMonthKey && key >= minMonthKey) {
+      if (key <= maxMonthKey && key >= minMonthKey) {
         return key;
       }
     }
+    if (currentMonthKey < minMonthKey) return minMonthKey;
+    if (currentMonthKey > maxMonthKey) return maxMonthKey;
     return currentMonthKey;
-  }, [selectedDate, currentMonthKey, minMonthKey]);
+  }, [selectedDate, currentMonthKey, minMonthKey, maxMonthKey]);
 
   // Track user navigation independently of props
   const [navMonth, setNavMonth] = useState<string | null>(null);
@@ -82,7 +93,7 @@ export const DatePickerSheet: React.FC<DatePickerSheetProps> = ({
   const monthNum = parseInt(monthNumStr, 10);
 
   const canGoPrev = viewMonth > minMonthKey;
-  const canGoNext = viewMonth < currentMonthKey;
+  const canGoNext = viewMonth < maxMonthKey;
 
   const handlePrevMonth = () => {
     if (canGoPrev) {
@@ -207,7 +218,10 @@ export const DatePickerSheet: React.FC<DatePickerSheetProps> = ({
                   const day = idx + 1;
                   const dayStr = String(day).padStart(2, '0');
                   const cellDate = `${viewMonth}-${dayStr}`;
-                  const inRange = isDateInRange(cellDate, today);
+                  const inRange =
+                    isValidDateString(cellDate) &&
+                    cellDate >= effectiveMinDate &&
+                    cellDate <= effectiveMaxDate;
                   const isSelected = cellDate === selectedDate;
 
                   return (

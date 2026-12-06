@@ -34,6 +34,8 @@ export { CategoryIconBox } from './CategoryIconBox';
 export type { CategoryIconBoxProps } from './CategoryIconBox';
 export { SettingsRow } from './SettingsRow';
 export type { SettingsRowProps } from './SettingsRow';
+export { CurrencyInfoSheet } from './CurrencyInfoSheet';
+export type { CurrencyInfoSheetProps } from './CurrencyInfoSheet';
 export { MonthSelectorPill } from './MonthSelectorPill';
 export type { MonthSelectorPillProps } from './MonthSelectorPill';
 
@@ -43,6 +45,7 @@ export * from './transaction';
 export * from './category';
 export * from './goal';
 export * from './budget';
+export * from './recurring';
 export * from './SegmentedProgress';
 export * from './charts';
 

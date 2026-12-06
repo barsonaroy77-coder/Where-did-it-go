@@ -1,9 +1,11 @@
 /**
  * CSV serialization and formula-injection neutralization for Where Did It Go?
- * Follows PRD v4.0 Sections 6.8 & AGENTS.md Rule 31.
+ * Follows PRD v4.0 Sections 6.8 & AGENTS.md rules.
  */
 
 import { formatMinorUnits } from './money';
+
+export const CSV_UTF8_BOM = '\uFEFF';
 
 /**
  * Escapes a single CSV field following RFC 4180 rules and neutralizes spreadsheet formula injection:
@@ -41,35 +43,73 @@ export interface CsvTransactionRow {
   type: string;
   category: string;
   amount: number; // In minor units (e.g. 450 for $4.50)
+  currency?: string;
   note?: string | null;
+}
+
+export interface BuildCsvOptions {
+  decimals?: number;
+  currency?: string;
+  includeHeader?: boolean;
+  includeBom?: boolean;
 }
 
 /**
  * Builds an RFC 4180 compliant CSV string from transaction records.
  * Uses formatMinorUnits to format amounts based on the account's decimal precision.
  * Neutralizes formula injection on all fields.
+ *
+ * When `currency` option (or row.currency) is provided, outputs the 6 PRD 6.8 columns:
+ * Date, Type, Category, Amount, Currency, Note.
+ * Otherwise preserves the 5-column signature `buildCsv(rows, decimals)`.
  */
 export function buildCsv(
   rows: readonly CsvTransactionRow[],
-  decimals: number = 2
+  decimalsOrOptions: number | BuildCsvOptions = 2
 ): string {
-  const headers = ['Date', 'Type', 'Category', 'Amount', 'Note'];
-  const headerLine = headers.map(escapeCsvField).join(',');
-  const lines: string[] = [headerLine];
+  const options: BuildCsvOptions =
+    typeof decimalsOrOptions === 'number'
+      ? { decimals: decimalsOrOptions }
+      : decimalsOrOptions;
+
+  const decimals = options.decimals ?? 2;
+  const includeHeader = options.includeHeader ?? true;
+  const includeBom = options.includeBom ?? false;
+  const hasCurrencyColumn =
+    options.currency !== undefined || rows.some((row) => row.currency !== undefined);
+
+  const headers = hasCurrencyColumn
+    ? ['Date', 'Type', 'Category', 'Amount', 'Currency', 'Note']
+    : ['Date', 'Type', 'Category', 'Amount', 'Note'];
+
+  const lines: string[] = [];
+  if (includeHeader) {
+    lines.push(headers.map(escapeCsvField).join(','));
+  }
 
   for (const row of rows) {
     const formattedAmount = formatMinorUnits(row.amount, decimals);
-    const fields = [
-      escapeCsvField(row.date),
-      escapeCsvField(row.type),
-      escapeCsvField(row.category),
-      escapeCsvField(formattedAmount),
-      escapeCsvField(row.note ?? ''),
-    ];
+    const fields = hasCurrencyColumn
+      ? [
+          escapeCsvField(row.date),
+          escapeCsvField(row.type),
+          escapeCsvField(row.category),
+          escapeCsvField(formattedAmount),
+          escapeCsvField(row.currency ?? options.currency ?? ''),
+          escapeCsvField(row.note ?? ''),
+        ]
+      : [
+          escapeCsvField(row.date),
+          escapeCsvField(row.type),
+          escapeCsvField(row.category),
+          escapeCsvField(formattedAmount),
+          escapeCsvField(row.note ?? ''),
+        ];
     lines.push(fields.join(','));
   }
 
-  return lines.join('\r\n');
+  const csvBody = lines.join('\r\n');
+  return includeBom ? `${CSV_UTF8_BOM}${csvBody}` : csvBody;
 }
 
 /**

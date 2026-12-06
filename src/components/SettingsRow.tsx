@@ -10,6 +10,8 @@ export interface SettingsRowProps {
   onPress: () => void;
   showChevron?: boolean;
   isLast?: boolean;
+  destructive?: boolean;
+  disabled?: boolean;
   accessibilityLabel?: string;
   accessibilityHint?: string;
   testID?: string;
@@ -25,6 +27,8 @@ export const SettingsRow: React.FC<SettingsRowProps> = ({
   onPress,
   showChevron = true,
   isLast = false,
+  destructive = false,
+  disabled = false,
   accessibilityLabel,
   accessibilityHint,
   testID,
@@ -38,11 +42,14 @@ export const SettingsRow: React.FC<SettingsRowProps> = ({
       accessibilityRole="button"
       accessibilityLabel={resolvedLabel}
       accessibilityHint={accessibilityHint}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [
         styles.row,
         !isLast && styles.rowDivider,
-        pressed && styles.rowPressed,
+        pressed && !disabled && styles.rowPressed,
+        disabled && styles.rowDisabled,
       ]}
     >
       <View
@@ -51,7 +58,7 @@ export const SettingsRow: React.FC<SettingsRowProps> = ({
           layoutMode === 'xlarge' && styles.textGroupStacked,
         ]}
       >
-        <Text style={styles.label}>{label}</Text>
+        <Text style={[styles.label, destructive && styles.labelDestructive]}>{label}</Text>
         {value ? <Text style={styles.value}>{value}</Text> : null}
       </View>
 
@@ -80,6 +87,9 @@ const styles = StyleSheet.create({
   rowPressed: {
     backgroundColor: colors.background,
   },
+  rowDisabled: {
+    opacity: 0.6,
+  },
   textGroup: {
     flex: 1,
     flexDirection: 'row',
@@ -98,6 +108,9 @@ const styles = StyleSheet.create({
     lineHeight: lineHeights.base,
     color: colors.text,
     flexShrink: 1,
+  },
+  labelDestructive: {
+    color: colors.negative,
   },
   value: {
     fontFamily: fonts.medium,
