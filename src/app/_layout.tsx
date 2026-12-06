@@ -119,6 +119,41 @@ function RootNavigator({ fontsLoaded }: { fontsLoaded: boolean }) {
             title: 'Edit Category',
           }}
         />
+        <Stack.Screen
+          name="goals/new"
+          options={{
+            headerShown: false,
+            title: 'New Goal',
+          }}
+        />
+        <Stack.Screen
+          name="goals/[id]"
+          options={{
+            headerShown: false,
+            title: 'Edit Goal',
+          }}
+        />
+        <Stack.Screen
+          name="settings/budgets/index"
+          options={{
+            headerShown: false,
+            title: 'Budgets',
+          }}
+        />
+        <Stack.Screen
+          name="settings/budgets/new"
+          options={{
+            headerShown: false,
+            title: 'New Budget',
+          }}
+        />
+        <Stack.Screen
+          name="settings/budgets/[id]"
+          options={{
+            headerShown: false,
+            title: 'Edit Budget',
+          }}
+        />
       </Stack.Protected>
 
       {/* Onboarding route: reachable only when signed in with no profile */}

@@ -34,11 +34,15 @@ export { CategoryIconBox } from './CategoryIconBox';
 export type { CategoryIconBoxProps } from './CategoryIconBox';
 export { SettingsRow } from './SettingsRow';
 export type { SettingsRowProps } from './SettingsRow';
+export { MonthSelectorPill } from './MonthSelectorPill';
+export type { MonthSelectorPillProps } from './MonthSelectorPill';
 
 export * from './icons';
 export * from './illustrations';
 export * from './transaction';
 export * from './category';
+export * from './goal';
+export * from './budget';
 export * from './SegmentedProgress';
 export * from './charts';
 

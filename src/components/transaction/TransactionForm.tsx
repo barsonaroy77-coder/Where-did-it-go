@@ -17,6 +17,7 @@ import { CategoryRow, TransactionRow, TransactionType } from '@/db/types';
 import { getCategory } from '@/db/repositories/categories';
 import { createTransaction, updateTransaction } from '@/db/repositories/transactions';
 import { useAuth } from '@/hooks/useAuth';
+import { useBudgetWarning } from '@/hooks/useBudgetWarning';
 import { useCategories } from '@/hooks/useCategories';
 import { useToast } from '@/components/Toast';
 import { Button } from '@/components/Button';
@@ -66,6 +67,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
   const layoutMode = useLayoutMode();
   const { db } = useDatabase();
   const { user, profile } = useAuth();
+  const { captureBeforeSave, checkAfterSave } = useBudgetWarning();
   const toast = useToast();
 
   const decimals = profile?.currency_decimals ?? 2;
@@ -258,6 +260,11 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
     try {
       const trimmedNote = note.trim();
       const noteToSave = trimmedNote.length > 0 ? trimmedNote : null;
+      const beforeBudgetSnapshot = await captureBeforeSave({
+        type,
+        categoryId: selectedCategoryId,
+        date,
+      });
 
       if (mode === 'add') {
         const res = await createTransaction(db, {
@@ -270,6 +277,11 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
 
         if (res.ok) {
           toast.showToast({ message: 'Saved', variant: 'success' });
+          await checkAfterSave(beforeBudgetSnapshot, {
+            type,
+            categoryId: selectedCategoryId,
+            date,
+          });
           onSuccess();
         } else {
           setIsSubmitting(false);
@@ -289,6 +301,11 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
 
         if (res.ok) {
           toast.showToast({ message: 'Saved', variant: 'success' });
+          await checkAfterSave(beforeBudgetSnapshot, {
+            type,
+            categoryId: selectedCategoryId,
+            date,
+          });
           onSuccess();
         } else {
           setIsSubmitting(false);

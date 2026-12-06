@@ -14,6 +14,7 @@ import {
   SERVER_PLACEHOLDER_TIMESTAMP,
 } from './constants';
 import { validateBudgetInput } from '../../lib/validation';
+import { monthRange } from '../../lib/dates';
 
 /**
  * Creates a category budget in SQLite and queues an outbox mutation atomically.
@@ -229,6 +230,7 @@ export async function updateBudget(
       return { ok: false, error: 'Failed to update budget' };
     }
 
+    emitTableChange(['budgets', 'outbox']);
     return { ok: true, value: updatedBudget };
   } catch (err: unknown) {
     const errorMsg = err instanceof Error ? err.message : String(err);
@@ -341,4 +343,36 @@ export async function listBudgets(db: DbLike): Promise<BudgetRow[]> {
   return db.getAllAsync<BudgetRow>(
     'SELECT * FROM budgets WHERE deleted_at IS NULL ORDER BY created_at ASC;'
   );
+}
+
+/**
+ * Computes total expense spending per category for a calendar month (YYYY-MM or YYYY-MM-01)
+ * using a SQL aggregate. Excludes soft-deleted rows, includes pending local rows,
+ * and uses the transaction calendar date.
+ */
+export async function spentByCategory(
+  db: DbLike,
+  month: string
+): Promise<Record<string, number>> {
+  const { start, end } = monthRange(month);
+  const rows = await db.getAllAsync<{
+    category_id: string;
+    total_spent: number;
+  }>(
+    `SELECT
+       category_id,
+       COALESCE(SUM(amount), 0) AS total_spent
+     FROM transactions
+     WHERE date >= ? AND date <= ?
+       AND type = 'expense'
+       AND deleted_at IS NULL
+     GROUP BY category_id;`,
+    [start, end]
+  );
+
+  const map: Record<string, number> = {};
+  for (const row of rows) {
+    map[row.category_id] = row.total_spent;
+  }
+  return map;
 }

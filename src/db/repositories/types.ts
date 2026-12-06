@@ -9,6 +9,8 @@ export type RepositoryResult<T> = RepositorySuccess<T> | RepositoryFailure;
 
 export interface WriteOptions {
   userId?: string;
+  /** Optional reference date (YYYY-MM-DD) for month-range checks in tests. */
+  referenceDate?: string;
   /** Internal test hook: forces an exception immediately following row write to test transaction rollback. */
   _simulateFailureAfterRowWrite?: boolean;
 }

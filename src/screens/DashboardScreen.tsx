@@ -9,7 +9,7 @@ import {
   Modal,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
+import { Href, router } from 'expo-router';
 import {
   colors,
   fonts,
@@ -617,7 +617,9 @@ export const DashboardScreen: React.FC = () => {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Set a savings goal"
-              onPress={() => router.push('/(tabs)/goals')}
+              onPress={() =>
+                router.push(`/goals/new?month=${encodeURIComponent(selectedMonth)}` as Href)
+              }
               style={styles.emptyGoalWrapper}
             >
               <View style={styles.cardShadow} />

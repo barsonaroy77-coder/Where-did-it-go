@@ -17,6 +17,7 @@ import {
 import { getProfile } from './profile';
 import { validateGoalInput } from '../../lib/validation';
 import { firstOfMonth, isValidDateString } from '../../lib/dates';
+import { GOAL_MAX_NAME_LENGTH, isGoalMonthInRange } from '../../lib/goalForm';
 
 /**
  * Creates a monthly savings goal in SQLite and queues an outbox mutation atomically.
@@ -43,9 +44,22 @@ export async function createGoal(
       return { ok: false, error: 'Goal month must be the first of a month (YYYY-MM-01)' };
     }
 
+    if (!isGoalMonthInRange(month, options?.referenceDate)) {
+      return {
+        ok: false,
+        error: 'Goal month must be within 12 months back to 24 months ahead',
+      };
+    }
+
     const name = input.name?.trim();
     if (!name) {
       return { ok: false, error: 'Goal name cannot be empty' };
+    }
+    if (name.length > GOAL_MAX_NAME_LENGTH) {
+      return {
+        ok: false,
+        error: `Goal name must be ${GOAL_MAX_NAME_LENGTH} characters or less`,
+      };
     }
 
     let createdGoal: GoalRow | null = null;
@@ -141,6 +155,12 @@ export async function updateGoal(
         throw new Error('Goal not found or deleted');
       }
 
+      if (input.month !== undefined) {
+        if (!isValidDateString(input.month) || !input.month.endsWith('-01')) {
+          throw new Error('Goal month must be the first of a month (YYYY-MM-01)');
+        }
+      }
+
       const merged = {
         name: input.name !== undefined ? input.name.trim() : existing.name,
         target_amount:
@@ -157,8 +177,20 @@ export async function updateGoal(
         throw new Error('Goal month must be the first of a month (YYYY-MM-01)');
       }
 
+      if (
+        input.month !== undefined &&
+        merged.month !== existing.month &&
+        !isGoalMonthInRange(merged.month, options?.referenceDate)
+      ) {
+        throw new Error('Goal month must be within 12 months back to 24 months ahead');
+      }
+
       if (!merged.name) {
         throw new Error('Goal name cannot be empty');
+      }
+
+      if (merged.name.length > GOAL_MAX_NAME_LENGTH) {
+        throw new Error(`Goal name must be ${GOAL_MAX_NAME_LENGTH} characters or less`);
       }
 
       const nextRev = existing.local_revision + 1;

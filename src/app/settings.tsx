@@ -1,14 +1,24 @@
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { StyleSheet, View, ScrollView } from 'react-native';
 import { Href, Stack, router } from 'expo-router';
 import { Button, ScreenHeader, SettingsRow, useToast } from '@/components';
 import { borderWidths, colors, radii, shadowOffsets, spacing } from '@/theme';
 import { useAuth } from '@/hooks/useAuth';
+import { useLiveQuery } from '@/db/live';
+import { DbLike } from '@/db/types';
+import { listBudgets } from '@/db/repositories/budgets';
 
 export default function SettingsRoute() {
   const { signOut } = useAuth();
   const { showToast } = useToast();
   const [isSigningOut, setIsSigningOut] = useState(false);
+
+  const budgetsCountQuery = useCallback(async (database: DbLike): Promise<number> => {
+    const budgets = await listBudgets(database);
+    return budgets.length;
+  }, []);
+
+  const { data: activeBudgetsCount } = useLiveQuery<number>(['budgets'], budgetsCountQuery);
 
   const handleBack = () => {
     if (router.canGoBack()) {
@@ -47,9 +57,17 @@ export default function SettingsRoute() {
             <View style={styles.groupCard}>
               <SettingsRow
                 label="Categories"
-                isLast
                 onPress={() => router.push('/settings/categories' as Href)}
                 accessibilityHint="Manage expense and income categories"
+              />
+              <SettingsRow
+                label="Budgets"
+                value={
+                  activeBudgetsCount !== null ? String(activeBudgetsCount) : undefined
+                }
+                isLast
+                onPress={() => router.push('/settings/budgets' as Href)}
+                accessibilityHint="Manage monthly category budgets"
               />
             </View>
           </View>
