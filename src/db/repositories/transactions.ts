@@ -16,7 +16,7 @@ import {
   SERVER_PLACEHOLDER_TIMESTAMP,
 } from './constants';
 import { validateTransactionInput } from '../../lib/validation';
-import { monthRange, addDays, getDayOfWeek } from '../../lib/dates';
+import { monthRange, addDays, getDayOfWeek, firstOfMonth, addMonths, monthKey } from '../../lib/dates';
 import { MAX_AMOUNT } from '../../lib/money';
 import { BarChartItem } from '../../components/charts';
 import {
@@ -746,5 +746,141 @@ export async function recentTransactions(
     LIMIT ?;
   `;
   return db.getAllAsync<TransactionWithCategoryRow>(sql, [start, end, limit]);
+}
+
+export interface MonthlyTotalsRangeRow {
+  month: string; // 'YYYY-MM-01'
+  income: number;
+  spent: number;
+  saved: number;
+  exceedsMax: boolean;
+}
+
+/**
+ * Computes monthly income, spent, and saved totals for every calendar month from
+ * firstMonth through lastMonth inclusive via a single indexed SQL aggregate.
+ * Months with no transactions are returned with zero income, spent, and saved.
+ * Excludes soft-deleted rows and includes pending local rows.
+ */
+export async function monthlyTotalsRange(
+  db: DbLike,
+  firstMonth: string,
+  lastMonth: string
+): Promise<MonthlyTotalsRangeRow[]> {
+  const startMonth = firstOfMonth(firstMonth);
+  const endMonth = firstOfMonth(lastMonth);
+
+  if (startMonth > endMonth) {
+    return [];
+  }
+
+  const { start: startDate } = monthRange(startMonth);
+  const { end: endDate } = monthRange(endMonth);
+
+  const sql = `
+    SELECT
+      substr(date, 1, 7) AS month_key,
+      COALESCE(SUM(CASE WHEN type = 'income' THEN amount ELSE 0 END), 0) AS income,
+      COALESCE(SUM(CASE WHEN type = 'expense' THEN amount ELSE 0 END), 0) AS spent
+    FROM transactions
+    WHERE date >= ? AND date <= ? AND deleted_at IS NULL
+    GROUP BY substr(date, 1, 7)
+    ORDER BY month_key ASC;
+  `;
+
+  const rows = await db.getAllAsync<{
+    month_key: string;
+    income: number;
+    spent: number;
+  }>(sql, [startDate, endDate]);
+
+  const byMonthKey: Record<string, { income: number; spent: number }> = {};
+  for (const r of rows) {
+    byMonthKey[r.month_key] = { income: r.income, spent: r.spent };
+  }
+
+  const result: MonthlyTotalsRangeRow[] = [];
+  let cur = startMonth;
+  while (cur <= endMonth) {
+    const key = monthKey(cur);
+    const agg = byMonthKey[key];
+    const income = agg?.income ?? 0;
+    const spent = agg?.spent ?? 0;
+    const exceedsMax =
+      !Number.isSafeInteger(income) ||
+      !Number.isSafeInteger(spent) ||
+      income > MAX_AMOUNT ||
+      spent > MAX_AMOUNT;
+    const saved = exceedsMax ? 0 : income - spent;
+
+    result.push({
+      month: cur,
+      income,
+      spent,
+      saved,
+      exceedsMax,
+    });
+
+    cur = firstOfMonth(addMonths(cur, 1));
+  }
+
+  return result;
+}
+
+export interface CategoryBreakdownRow {
+  categoryId: string;
+  name: string;
+  icon: string;
+  color: string;
+  amount: number;
+  exceedsMax: boolean;
+}
+
+/**
+ * Retrieves all expense category totals for the selected calendar month.
+ * Archived categories are included because they remain part of historical spending.
+ * Sorted deterministically by amount DESC, then name ASC.
+ * Excludes soft-deleted transactions and includes pending local rows.
+ */
+export async function categoryBreakdown(
+  db: DbLike,
+  month: string
+): Promise<CategoryBreakdownRow[]> {
+  const { start, end } = monthRange(month);
+
+  const sql = `
+    SELECT
+      t.category_id,
+      COALESCE(c.name, 'Uncategorized') AS name,
+      COALESCE(c.icon, '') AS icon,
+      COALESCE(c.color, '#FFE600') AS color,
+      COALESCE(SUM(t.amount), 0) AS total_amount
+    FROM transactions t
+    LEFT JOIN categories c ON t.category_id = c.id
+    WHERE t.date >= ? AND t.date <= ? AND t.type = 'expense' AND t.deleted_at IS NULL
+    GROUP BY t.category_id, c.name, c.icon, c.color
+    ORDER BY total_amount DESC, name ASC;
+  `;
+
+  const rows = await db.getAllAsync<{
+    category_id: string;
+    name: string;
+    icon: string;
+    color: string;
+    total_amount: number;
+  }>(sql, [start, end]);
+
+  return rows.map((r) => {
+    const amount = r.total_amount;
+    const exceedsMax = !Number.isSafeInteger(amount) || amount > MAX_AMOUNT;
+    return {
+      categoryId: r.category_id,
+      name: r.name,
+      icon: r.icon,
+      color: r.color,
+      amount,
+      exceedsMax,
+    };
+  });
 }
 

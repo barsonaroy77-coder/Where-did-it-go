@@ -417,6 +417,56 @@ export const ArrowLeftIcon: React.FC<IconProps> = ({
 );
 
 /**
+ * Upward arrow icon (spending increase indicator).
+ */
+export const ArrowUpIcon: React.FC<IconProps> = ({
+  size = DEFAULT_SIZE,
+  color = DEFAULT_COLOR,
+  strokeWidth = DEFAULT_STROKE_WIDTH,
+  ...props
+}) => (
+  <Svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke={color}
+    strokeWidth={strokeWidth}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    {...props}
+  >
+    <Path d="M12 19V5" />
+    <Path d="M5 12l7-7 7 7" />
+  </Svg>
+);
+
+/**
+ * Downward arrow icon (spending decrease indicator).
+ */
+export const ArrowDownIcon: React.FC<IconProps> = ({
+  size = DEFAULT_SIZE,
+  color = DEFAULT_COLOR,
+  strokeWidth = DEFAULT_STROKE_WIDTH,
+  ...props
+}) => (
+  <Svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke={color}
+    strokeWidth={strokeWidth}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    {...props}
+  >
+    <Path d="M12 5v14" />
+    <Path d="M19 12l-7 7-7-7" />
+  </Svg>
+);
+
+/**
  * Hand-drawn squiggle underline SVG component.
  */
 export interface SquiggleProps extends SvgProps {

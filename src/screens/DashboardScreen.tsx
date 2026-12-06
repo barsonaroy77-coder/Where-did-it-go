@@ -30,7 +30,7 @@ import { Penny } from '@/components/illustrations';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { SegmentedProgress } from '@/components/SegmentedProgress';
-import { BarChart, BarChartItem, buildChartCaption } from '@/components/charts';
+import { BarChart, BarChartItem, LineChart, MonthlyChartPoint, buildChartCaption } from '@/components/charts';
 import { TransactionRowItem } from '@/components/transaction';
 import { useToast } from '@/components/Toast';
 import { useAuth } from '@/hooks/useAuth';
@@ -40,18 +40,20 @@ import { useMonth } from '@/lib/MonthProvider';
 import { getProfile } from '@/db/repositories/profile';
 import {
   monthTotals,
+  monthlyTotalsRange,
   spendingByDay,
   topExpenseCategories,
   recentTransactions,
   TransactionWithCategoryRow,
   MonthTotalsResult,
+  MonthlyTotalsRangeRow,
   TopExpenseCategory,
 } from '@/db/repositories/transactions';
 import { listGoalsForMonth } from '@/db/repositories/goals';
 import { GoalRow, DbLike } from '@/db/types';
 import { runSync } from '@/sync';
 import { formatMoneyDisplay, MAX_AMOUNT } from '@/lib/money';
-import { todayLocal, monthRange, addDays } from '@/lib/dates';
+import { todayLocal, monthRange, addDays, addMonths, firstOfMonth } from '@/lib/dates';
 import {
   calculateSavingsRate,
   getGoalCardState,
@@ -79,6 +81,7 @@ const MONTH_NAMES = [
 interface DashboardData {
   totals: MonthTotalsResult;
   spending7Days: BarChartItem[];
+  savings6Months: MonthlyTotalsRangeRow[];
   topCategories: TopExpenseCategory[];
   recent: TransactionWithCategoryRow[];
   goals: GoalRow[];
@@ -131,6 +134,14 @@ export const DashboardScreen: React.FC = () => {
       const startDate = addDays(endDate, -6);
       const spending7Days = await spendingByDay(database, startDate, endDate);
 
+      // 2b. Savings trend, last 6 months ending at selectedMonth
+      const startMonth6 = firstOfMonth(addMonths(selectedMonth, -5));
+      const savings6Months = await monthlyTotalsRange(
+        database,
+        startMonth6,
+        selectedMonth
+      );
+
       // 3. Top Expense Categories
       const topCategories = await topExpenseCategories(database, selectedMonth, 3);
 
@@ -150,6 +161,7 @@ export const DashboardScreen: React.FC = () => {
       return {
         totals,
         spending7Days,
+        savings6Months,
         topCategories,
         recent,
         goals,
@@ -205,7 +217,9 @@ export const DashboardScreen: React.FC = () => {
   const currencyCode = data?.currencyCode || 'USD';
   const currencyDecimals = data?.currencyDecimals ?? 2;
   const totals = data?.totals;
-  const isSumExceeded = totals?.exceedsMax ?? false;
+  const isSumExceeded =
+    (totals?.exceedsMax ?? false) ||
+    (data?.savings6Months.some((m) => m.exceedsMax) ?? false);
 
   const income = totals?.income ?? 0;
   const spent = totals?.spent ?? 0;
@@ -275,6 +289,19 @@ export const DashboardScreen: React.FC = () => {
     if (!data?.spending7Days) return '';
     return buildChartCaption(data.spending7Days, currencyCode, currencyDecimals);
   }, [data, currencyCode, currencyDecimals]);
+
+  // Compact 6-month savings trend chart items
+  const savings6MonthsItems = useMemo<MonthlyChartPoint[]>(() => {
+    if (!data?.savings6Months) return [];
+    const currentMonth = firstOfMonth(today);
+    return data.savings6Months.map((row) => ({
+      month: row.month,
+      income: row.income,
+      spent: row.spent,
+      saved: row.saved,
+      isMonthToDate: row.month === currentMonth,
+    }));
+  }, [data, today]);
 
   // Tab bar clearance: tab bar is 64px + 16px center button protrusion
   const bottomClearance = (insets?.bottom ?? 0) + 96;
@@ -687,6 +714,41 @@ export const DashboardScreen: React.FC = () => {
                 </View>
               </View>
             ) : null}
+          </View>
+        </View>
+
+        {/* ==================================================================== */}
+        {/* d2. SAVINGS TREND (LAST 6 MONTHS) CARD                               */}
+        {/* ==================================================================== */}
+        <View style={styles.sectionWrapper}>
+          <View style={styles.cardShadow} />
+          <View style={styles.cardSurface}>
+            <View
+              style={[
+                styles.recentHeaderRow,
+                layoutMode !== 'normal' && styles.recentHeaderRowStacked,
+              ]}
+            >
+              <Text style={styles.cardHeaderTitle}>
+                Savings trend, last 6 months
+              </Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="See insights"
+                onPress={() => router.push('/(tabs)/insights')}
+                hitSlop={8}
+              >
+                <Text style={styles.seeAllRecentText}>See insights →</Text>
+              </Pressable>
+            </View>
+
+            <LineChart
+              items={savings6MonthsItems}
+              currencyCode={currencyCode}
+              currencyDecimals={currencyDecimals}
+              height={110}
+              testID="dashboard-savings-trend"
+            />
           </View>
         </View>
 
