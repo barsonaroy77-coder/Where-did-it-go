@@ -102,6 +102,7 @@ const styles = StyleSheet.create({
     lineHeight: lineHeights.lg,
     color: colors.text,
     marginBottom: spacing.sm,
+    flexShrink: 1,
   },
 });
 

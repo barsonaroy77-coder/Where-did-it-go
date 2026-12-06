@@ -160,3 +160,48 @@ export function validateTransactionForm(
     amountMinor,
   };
 }
+
+export interface CategoryChipItem {
+  category: CategoryRow;
+  isArchived: boolean;
+}
+
+/**
+ * Builds category chip items for the Add/Edit transaction form.
+ * - For 'add' mode: only active (non-archived, non-deleted) categories of the selected type.
+ * - For 'edit' mode: active categories of the selected type, plus the transaction's
+ *   existing category marked as archived if it has been archived.
+ */
+export function buildCategoryChipsForForm(params: {
+  mode: 'add' | 'edit';
+  type: TransactionType;
+  activeCategories: readonly CategoryRow[];
+  existingTransactionCategory?: CategoryRow | null;
+  existingTransactionCategoryId?: string;
+}): CategoryChipItem[] {
+  const {
+    mode,
+    type,
+    activeCategories,
+    existingTransactionCategory,
+    existingTransactionCategoryId,
+  } = params;
+
+  const items: CategoryChipItem[] = activeCategories
+    .filter((cat) => cat.deleted_at === null && cat.archived_at === null && cat.type === type)
+    .map((category) => ({ category, isArchived: false }));
+
+  if (
+    mode === 'edit' &&
+    existingTransactionCategory &&
+    existingTransactionCategory.deleted_at === null &&
+    existingTransactionCategory.archived_at !== null &&
+    existingTransactionCategory.type === type &&
+    existingTransactionCategory.id === existingTransactionCategoryId &&
+    !items.some((item) => item.category.id === existingTransactionCategory.id)
+  ) {
+    items.unshift({ category: existingTransactionCategory, isArchived: true });
+  }
+
+  return items;
+}

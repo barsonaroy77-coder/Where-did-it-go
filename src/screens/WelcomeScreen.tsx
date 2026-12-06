@@ -41,6 +41,7 @@ import {
   validatePassword,
 } from '@/lib/auth';
 import { statusCodes } from '@/lib/googleAuth';
+import { useLayoutMode } from '@/lib/fontScale';
 
 export type WelcomeViewMode = 'hero' | 'email';
 export type EmailAuthMode = 'sign-in' | 'sign-up' | 'forgot-password';
@@ -53,6 +54,7 @@ const PLACEHOLDER_COLOR = '#767676'; // Light gray with 4.6:1 contrast against w
 
 export const WelcomeScreen: React.FC<WelcomeScreenProps> = () => {
   const insets = useSafeAreaInsets();
+  const layoutMode = useLayoutMode();
   const { signIn, signUp, signInWithGoogle, resetPassword, syncPaused } = useAuth();
   const { showToast } = useToast();
 
@@ -298,34 +300,34 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = () => {
                 accessible={false}
                 aria-hidden={true}
               >
-                <Text style={styles.stickerText}>Offline-first</Text>
+                <Text style={styles.stickerText} maxFontSizeMultiplier={1.3}>Offline-first</Text>
               </View>
             </View>
 
             {/* 3. Three Small Chips (Decorative, Slight Tilt +-2 to 3 deg) */}
             <View
-              style={styles.chipsRow}
+              style={[styles.chipsRow, layoutMode === 'xlarge' && styles.chipsRowStacked]}
               accessible={false}
               aria-hidden={true}
             >
               <View style={[styles.decorativeChipWrapper, styles.chipTiltLeft]}>
                 <View style={styles.chipShadow} />
                 <View style={[styles.chipFace, styles.chipWhite]}>
-                  <Text style={styles.chipText}>Works offline</Text>
+                  <Text style={styles.chipText} maxFontSizeMultiplier={1.3}>Works offline</Text>
                 </View>
               </View>
 
               <View style={[styles.decorativeChipWrapper, styles.chipTiltRight]}>
                 <View style={styles.chipShadow} />
                 <View style={[styles.chipFace, styles.chipYellow]}>
-                  <Text style={styles.chipText}>Monthly goals</Text>
+                  <Text style={styles.chipText} maxFontSizeMultiplier={1.3}>Monthly goals</Text>
                 </View>
               </View>
 
               <View style={[styles.decorativeChipWrapper, styles.chipTiltLeftMild]}>
                 <View style={styles.chipShadow} />
                 <View style={[styles.chipFace, styles.chipWhite]}>
-                  <Text style={styles.chipText}>No bank login</Text>
+                  <Text style={styles.chipText} maxFontSizeMultiplier={1.3}>No bank login</Text>
                 </View>
               </View>
             </View>
@@ -450,6 +452,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = () => {
                       styles.tabText,
                       emailMode === 'sign-in' && styles.tabTextActive,
                     ]}
+                    maxFontSizeMultiplier={1.3}
                   >
                     SIGN IN
                   </Text>
@@ -473,6 +476,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = () => {
                       styles.tabText,
                       emailMode === 'sign-up' && styles.tabTextActive,
                     ]}
+                    maxFontSizeMultiplier={1.3}
                   >
                     CREATE ACCOUNT
                   </Text>
@@ -746,7 +750,7 @@ const styles = StyleSheet.create({
   /* Hero Card */
   heroCardContainer: {
     position: 'relative',
-    height: 200,
+    minHeight: 180,
     marginRight: shadowOffsets.default.width,
     marginBottom: spacing.lg,
     marginTop: spacing.sm,
@@ -762,6 +766,7 @@ const styles = StyleSheet.create({
   },
   heroCardFace: {
     flex: 1,
+    minHeight: 180,
     backgroundColor: colors.surface,
     borderWidth: borderWidths.thick,
     borderColor: colors.border,
@@ -798,8 +803,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
+    flexWrap: 'wrap',
     gap: spacing.sm,
     marginBottom: spacing.xl,
+  },
+  chipsRowStacked: {
+    flexDirection: 'column',
   },
   decorativeChipWrapper: {
     position: 'relative',
@@ -819,6 +828,7 @@ const styles = StyleSheet.create({
     borderWidth: borderWidths.regular,
     borderColor: colors.border,
     borderRadius: radii.full,
+    minHeight: 36,
     paddingVertical: spacing.xs,
     paddingHorizontal: spacing.sm + 4,
     alignItems: 'center',
@@ -854,6 +864,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    flexWrap: 'wrap',
     gap: spacing.sm,
   },
   googleButtonText: {
@@ -861,12 +872,14 @@ const styles = StyleSheet.create({
     fontSize: fontSizes.base,
     lineHeight: lineHeights.base,
     color: colors.black,
+    flexShrink: 1,
   },
   emailButtonText: {
     fontFamily: fonts.bold,
     fontSize: fontSizes.base,
     lineHeight: lineHeights.base,
     color: colors.black,
+    flexShrink: 1,
   },
 
   /* Footer */
@@ -914,8 +927,8 @@ const styles = StyleSheet.create({
     marginTop: spacing.xs / 2,
   },
   backButton: {
-    width: 40,
-    height: 40,
+    minWidth: 48,
+    minHeight: 48,
     backgroundColor: colors.surface,
     borderWidth: borderWidths.thick,
     borderColor: colors.border,
@@ -936,12 +949,14 @@ const styles = StyleSheet.create({
     borderRadius: radii.md,
     backgroundColor: colors.surface,
     overflow: 'hidden',
+    minHeight: 48,
     marginBottom: spacing.lg,
     marginRight: shadowOffsets.sm.width,
     ...shadows.sm,
   },
   tab: {
     flex: 1,
+    minHeight: 48,
     paddingVertical: spacing.sm,
     alignItems: 'center',
     justifyContent: 'center',

@@ -15,6 +15,7 @@ import {
   spacing,
 } from '@/theme';
 import { useAuth } from '@/hooks/useAuth';
+import { useLayoutMode } from '@/lib/fontScale';
 import { SUPPORTED_CURRENCIES, getCurrency } from '@/lib/currencies';
 import { createProfile } from '@/lib/profile';
 
@@ -28,6 +29,7 @@ import { createProfile } from '@/lib/profile';
  */
 export const OnboardingScreen: React.FC = () => {
   const insets = useSafeAreaInsets();
+  const layoutMode = useLayoutMode();
   const { showToast } = useToast();
   const { setProfile, syncPaused } = useAuth();
 
@@ -151,7 +153,7 @@ export const OnboardingScreen: React.FC = () => {
         {/* Selected Currency Summary Card */}
         {selectedCurrency ? (
           <Card style={styles.summaryCard}>
-            <View style={styles.summaryHeader}>
+            <View style={[styles.summaryHeader, layoutMode !== 'normal' && styles.summaryHeaderStacked]}>
               <Text style={styles.summaryCode}>
                 {selectedCurrency.code} ({selectedCurrency.symbol})
               </Text>
@@ -245,6 +247,7 @@ const styles = StyleSheet.create({
   currencyChip: {
     alignSelf: 'stretch',
     width: '100%',
+    minHeight: 48,
   },
   summaryCard: {
     marginTop: spacing.xs,
@@ -255,6 +258,11 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: spacing.xs,
+  },
+  summaryHeaderStacked: {
+    flexDirection: 'column',
+    alignItems: 'flex-start',
+    gap: 4,
   },
   summaryCode: {
     fontFamily: fonts.bold,

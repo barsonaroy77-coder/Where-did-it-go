@@ -9,7 +9,6 @@ import ReanimatedSwipeable, {
   SwipeableMethods,
 } from 'react-native-gesture-handler/ReanimatedSwipeable';
 import {
-  borderWidths,
   colors,
   fonts,
   fontSizes,
@@ -18,7 +17,8 @@ import {
   spacing,
 } from '@/theme';
 import { TransactionWithCategoryRow } from '@/db/repositories/transactions';
-import { getCategoryIconComponent, TrashIcon } from '@/components/icons';
+import { TrashIcon } from '@/components/icons';
+import { CategoryIconBox } from '@/components/CategoryIconBox';
 import { formatMinorUnits } from '@/lib/money';
 import { resolveTransactionTitles } from '@/lib/transactionsFilters';
 
@@ -129,8 +129,6 @@ export const TransactionRowItemComponent: React.FC<TransactionRowItemProps> = ({
     );
   }, [handleDeletePress]);
 
-  const IconComponent = getCategoryIconComponent(transaction.category_icon);
-
   return (
     <ReanimatedSwipeable
       ref={swipeableRef}
@@ -150,26 +148,17 @@ export const TransactionRowItemComponent: React.FC<TransactionRowItemProps> = ({
         style={styles.rowSurface}
       >
         {/* Category Icon */}
-        <View
-          style={[
-            styles.categoryIconSquare,
-            { backgroundColor: transaction.category_color || colors.accent },
-          ]}
-          accessible={false}
-        >
-          {IconComponent ? (
-            <IconComponent size={20} color={colors.text} strokeWidth={2.2} />
-          ) : (
-            <Text style={styles.fallbackLetter}>
-              {transaction.category_name.charAt(0).toUpperCase()}
-            </Text>
-          )}
-        </View>
+        <CategoryIconBox
+          iconName={transaction.category_icon}
+          color={transaction.category_color}
+          categoryName={transaction.category_name}
+          strokeWidth={2.2}
+        />
 
         {/* Text column: Title (note or category) & Subtitle (category if note exists) */}
         <View style={styles.detailsColumn}>
           <View style={styles.titleRow}>
-            <Text style={styles.rowTitle} numberOfLines={1}>
+            <Text style={styles.rowTitle}>
               {title}
             </Text>
             {hasSyncDot ? (
@@ -186,7 +175,7 @@ export const TransactionRowItemComponent: React.FC<TransactionRowItemProps> = ({
           </View>
 
           {subtitle ? (
-            <Text style={styles.rowSubtitle} numberOfLines={1}>
+            <Text style={styles.rowSubtitle}>
               {subtitle}
             </Text>
           ) : null}
@@ -219,23 +208,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: colors.surface,
+    minHeight: 56,
     paddingVertical: spacing.sm + 2,
     paddingHorizontal: spacing.md,
     gap: spacing.sm + 2,
-  },
-  categoryIconSquare: {
-    width: 40,
-    height: 40,
-    borderRadius: radii.md,
-    borderWidth: borderWidths.regular,
-    borderColor: colors.border,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  fallbackLetter: {
-    fontFamily: fonts.bold,
-    fontSize: fontSizes.base,
-    color: colors.text,
   },
   detailsColumn: {
     flex: 1,
@@ -277,11 +253,13 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
     justifyContent: 'center',
     paddingLeft: spacing.xs,
+    flexShrink: 0,
   },
   amountText: {
     fontFamily: fonts.bold,
     fontSize: fontSizes.base,
     lineHeight: lineHeights.base,
+    flexShrink: 0,
   },
   amountIncome: {
     color: colors.positive,

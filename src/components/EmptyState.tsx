@@ -52,6 +52,7 @@ const styles = StyleSheet.create({
   container: {
     alignItems: 'center',
     justifyContent: 'center',
+    minHeight: 120,
     paddingVertical: spacing.xl,
     paddingHorizontal: spacing.lg,
     backgroundColor: colors.surface,
@@ -79,7 +80,7 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     textAlign: 'center',
     marginTop: spacing.xs,
-    maxWidth: 280,
+    maxWidth: '100%',
   },
   actionButton: {
     marginTop: spacing.md,

@@ -4,6 +4,7 @@ import {
   getQuickDate,
   validateTransactionForm,
   cleanAmountInputForParse,
+  buildCategoryChipsForForm,
   MIN_TRANSACTION_DATE,
 } from '../transactionForm';
 import { CategoryRow } from '@/db/types';
@@ -230,6 +231,84 @@ describe('transactionForm helpers and validation', () => {
       expect(result.errors.amount).toBe('Enter an amount above 0');
       expect(result.errors.category).toBe('Pick a category');
       expect(result.errors.date).toBe('Pick a valid date');
+    });
+  });
+
+  describe('buildCategoryChipsForForm', () => {
+    const activeCat: CategoryRow = {
+      id: 'cat-active',
+      user_id: 'user-1',
+      name: 'Food',
+      icon: 'utensils',
+      color: '#FFE600',
+      type: 'expense',
+      archived_at: null,
+      version: 1,
+      change_seq: 1,
+      created_at: '2026-01-01T00:00:00Z',
+      updated_at: '2026-01-01T00:00:00Z',
+      deleted_at: null,
+      local_revision: 1,
+      sync_state: 'synced',
+    };
+
+    const archivedCat: CategoryRow = {
+      id: 'cat-archived',
+      user_id: 'user-1',
+      name: 'Old Gym',
+      icon: 'heart',
+      color: '#FF6B6B',
+      type: 'expense',
+      archived_at: '2026-02-01T00:00:00Z',
+      version: 2,
+      change_seq: 2,
+      created_at: '2026-01-01T00:00:00Z',
+      updated_at: '2026-02-01T00:00:00Z',
+      deleted_at: null,
+      local_revision: 2,
+      sync_state: 'synced',
+    };
+
+    it('excludes archived categories from new-entry chips', () => {
+      const chips = buildCategoryChipsForForm({
+        mode: 'add',
+        type: 'expense',
+        activeCategories: [activeCat, archivedCat],
+        existingTransactionCategory: archivedCat,
+        existingTransactionCategoryId: archivedCat.id,
+      });
+
+      expect(chips).toHaveLength(1);
+      expect(chips[0].category.id).toBe('cat-active');
+      expect(chips[0].isArchived).toBe(false);
+    });
+
+    it('includes the current archived category for an existing transaction being edited', () => {
+      const chips = buildCategoryChipsForForm({
+        mode: 'edit',
+        type: 'expense',
+        activeCategories: [activeCat],
+        existingTransactionCategory: archivedCat,
+        existingTransactionCategoryId: archivedCat.id,
+      });
+
+      expect(chips).toHaveLength(2);
+      expect(chips[0].category.id).toBe('cat-archived');
+      expect(chips[0].isArchived).toBe(true);
+      expect(chips[1].category.id).toBe('cat-active');
+      expect(chips[1].isArchived).toBe(false);
+    });
+
+    it('does not include archived category on edit if transaction type switched away', () => {
+      const chips = buildCategoryChipsForForm({
+        mode: 'edit',
+        type: 'income',
+        activeCategories: [activeCat],
+        existingTransactionCategory: archivedCat,
+        existingTransactionCategoryId: archivedCat.id,
+      });
+
+      expect(chips).toHaveLength(0);
     });
   });
 });

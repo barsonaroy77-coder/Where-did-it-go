@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import {
   Modal,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -129,7 +130,7 @@ export const DatePickerSheet: React.FC<DatePickerSheetProps> = ({
           <View style={styles.sheetFace}>
             {/* Header */}
             <View style={styles.header}>
-              <Text style={styles.headerTitle} maxFontSizeMultiplier={1.5}>
+              <Text style={styles.headerTitle}>
                 Pick Date
               </Text>
               <Pressable
@@ -143,99 +144,105 @@ export const DatePickerSheet: React.FC<DatePickerSheetProps> = ({
               </Pressable>
             </View>
 
-            {/* Month Selector Bar */}
-            <View style={styles.monthBar}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Previous month"
-                accessibilityState={{ disabled: !canGoPrev }}
-                disabled={!canGoPrev}
-                onPress={handlePrevMonth}
-                style={[styles.monthNavBtn, !canGoPrev && styles.monthNavBtnDisabled]}
-              >
-                <Text
-                  style={[styles.monthNavBtnText, !canGoPrev && styles.monthNavBtnTextDisabled]}
+            <ScrollView
+              style={styles.scrollArea}
+              contentContainerStyle={styles.scrollContent}
+              showsVerticalScrollIndicator={false}
+            >
+              {/* Month Selector Bar */}
+              <View style={styles.monthBar}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Previous month"
+                  accessibilityState={{ disabled: !canGoPrev }}
+                  disabled={!canGoPrev}
+                  onPress={handlePrevMonth}
+                  style={[styles.monthNavBtn, !canGoPrev && styles.monthNavBtnDisabled]}
                 >
-                  ◀
+                  <Text
+                    style={[styles.monthNavBtnText, !canGoPrev && styles.monthNavBtnTextDisabled]}
+                  >
+                    ◀
+                  </Text>
+                </Pressable>
+
+                <Text style={styles.monthTitle}>
+                  {monthLabel}
                 </Text>
-              </Pressable>
 
-              <Text style={styles.monthTitle} maxFontSizeMultiplier={1.5}>
-                {monthLabel}
-              </Text>
-
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Next month"
-                accessibilityState={{ disabled: !canGoNext }}
-                disabled={!canGoNext}
-                onPress={handleNextMonth}
-                style={[styles.monthNavBtn, !canGoNext && styles.monthNavBtnDisabled]}
-              >
-                <Text
-                  style={[styles.monthNavBtnText, !canGoNext && styles.monthNavBtnTextDisabled]}
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Next month"
+                  accessibilityState={{ disabled: !canGoNext }}
+                  disabled={!canGoNext}
+                  onPress={handleNextMonth}
+                  style={[styles.monthNavBtn, !canGoNext && styles.monthNavBtnDisabled]}
                 >
-                  ▶
-                </Text>
-              </Pressable>
-            </View>
+                  <Text
+                    style={[styles.monthNavBtnText, !canGoNext && styles.monthNavBtnTextDisabled]}
+                  >
+                    ▶
+                  </Text>
+                </Pressable>
+              </View>
 
-            {/* Weekdays Row */}
-            <View style={styles.weekdaysRow}>
-              {WEEKDAY_NAMES.map((w) => (
-                <View key={w} style={styles.weekdayCell}>
-                  <Text style={styles.weekdayText}>{w}</Text>
-                </View>
-              ))}
-            </View>
-
-            {/* Days Grid */}
-            <View style={styles.grid}>
-              {/* Empty leading offset days */}
-              {Array.from({ length: firstDayOfWeek }).map((_, idx) => (
-                <View key={`empty-${idx}`} style={styles.dayCell} />
-              ))}
-
-              {/* Day numbers */}
-              {Array.from({ length: daysInMonth }).map((_, idx) => {
-                const day = idx + 1;
-                const dayStr = String(day).padStart(2, '0');
-                const cellDate = `${viewMonth}-${dayStr}`;
-                const inRange = isDateInRange(cellDate, today);
-                const isSelected = cellDate === selectedDate;
-
-                return (
-                  <View key={cellDate} style={styles.dayCell}>
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={`${MONTH_NAMES[monthNum - 1]} ${day}, ${year}`}
-                      accessibilityState={{ selected: isSelected, disabled: !inRange }}
-                      disabled={!inRange}
-                      onPress={() => {
-                        onSelectDate(cellDate);
-                        handleDismiss();
-                      }}
-                      style={[
-                        styles.dayButton,
-                        isSelected && styles.dayButtonSelected,
-                        !inRange && styles.dayButtonDisabled,
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          styles.dayText,
-                          isSelected && styles.dayTextSelected,
-                          !inRange && styles.dayTextDisabled,
-                        ]}
-                        maxFontSizeMultiplier={1.5}
-                      >
-                        {day}
-                      </Text>
-                    </Pressable>
+              {/* Weekdays Row */}
+              <View style={styles.weekdaysRow}>
+                {WEEKDAY_NAMES.map((w) => (
+                  <View key={w} style={styles.weekdayCell}>
+                    <Text style={styles.weekdayText} maxFontSizeMultiplier={1.3}>{w}</Text>
                   </View>
-                );
-              })}
-            </View>
+                ))}
+              </View>
+
+              {/* Days Grid */}
+              <View style={styles.grid}>
+                {/* Empty leading offset days */}
+                {Array.from({ length: firstDayOfWeek }).map((_, idx) => (
+                  <View key={`empty-${idx}`} style={styles.dayCell} />
+                ))}
+
+                {/* Day numbers */}
+                {Array.from({ length: daysInMonth }).map((_, idx) => {
+                  const day = idx + 1;
+                  const dayStr = String(day).padStart(2, '0');
+                  const cellDate = `${viewMonth}-${dayStr}`;
+                  const inRange = isDateInRange(cellDate, today);
+                  const isSelected = cellDate === selectedDate;
+
+                  return (
+                    <View key={cellDate} style={styles.dayCell}>
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={`${MONTH_NAMES[monthNum - 1]} ${day}, ${year}`}
+                        accessibilityState={{ selected: isSelected, disabled: !inRange }}
+                        disabled={!inRange}
+                        onPress={() => {
+                          onSelectDate(cellDate);
+                          handleDismiss();
+                        }}
+                        style={[
+                          styles.dayButton,
+                          isSelected && styles.dayButtonSelected,
+                          !inRange && styles.dayButtonDisabled,
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.dayText,
+                            isSelected && styles.dayTextSelected,
+                            !inRange && styles.dayTextDisabled,
+                          ]}
+                          maxFontSizeMultiplier={1.3}
+                        >
+                          {day}
+                        </Text>
+                      </Pressable>
+                    </View>
+                  );
+                })}
+              </View>
+            </ScrollView>
           </View>
         </View>
       </View>
@@ -280,6 +287,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     borderRadius: radii.lg,
     padding: spacing.md,
+    maxHeight: '90%',
   },
   header: {
     flexDirection: 'row',
@@ -292,14 +300,25 @@ const styles = StyleSheet.create({
     fontSize: fontSizes.lg,
     lineHeight: lineHeights.lg,
     color: colors.text,
+    flexShrink: 1,
   },
   closeBtn: {
     padding: spacing.xs,
+    minWidth: 44,
+    minHeight: 44,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   closeBtnText: {
     fontFamily: fonts.bold,
     fontSize: fontSizes.base,
     color: colors.text,
+  },
+  scrollArea: {
+    maxHeight: 380,
+  },
+  scrollContent: {
+    paddingBottom: spacing.xs,
   },
   monthBar: {
     flexDirection: 'row',
@@ -307,6 +326,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: spacing.xs,
     marginBottom: spacing.xs,
+    gap: spacing.xs,
   },
   monthNavBtn: {
     borderWidth: borderWidths.regular,
@@ -315,8 +335,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
     paddingVertical: spacing.xs,
     paddingHorizontal: spacing.sm,
-    minHeight: 36,
-    minWidth: 36,
+    minHeight: 44,
+    minWidth: 44,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -337,6 +357,8 @@ const styles = StyleSheet.create({
     fontSize: fontSizes.base,
     lineHeight: lineHeights.base,
     color: colors.text,
+    flexShrink: 1,
+    textAlign: 'center',
   },
   weekdaysRow: {
     flexDirection: 'row',

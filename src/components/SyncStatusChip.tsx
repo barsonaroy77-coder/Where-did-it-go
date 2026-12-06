@@ -85,7 +85,7 @@ export const SyncStatusChip: React.FC<SyncStatusChipProps> = ({ style, testID })
       onPress={undefined}
     >
       <View style={[styles.dot, { backgroundColor: dotColor }]} />
-      <Text style={styles.text}>{status}</Text>
+      <Text style={styles.text} maxFontSizeMultiplier={1.3}>{status}</Text>
     </Pressable>
   );
 };
@@ -98,6 +98,7 @@ const styles = StyleSheet.create({
     borderWidth: borderWidths.regular,
     borderColor: colors.border,
     borderRadius: radii.full,
+    minHeight: 28,
     paddingVertical: 4,
     paddingHorizontal: spacing.sm,
     gap: 6,

@@ -111,7 +111,9 @@ const TabButton: React.FC<TabButtonProps> = ({ config, isFocused, onPress }) => 
         ]}
       >
         <Icon size={22} color={tint} strokeWidth={isFocused ? 2.2 : 1.8} />
-        <Text style={[styles.tabLabel, { color: tint }]}>{label}</Text>
+        <Text style={[styles.tabLabel, { color: tint }]} maxFontSizeMultiplier={1.3}>
+          {label}
+        </Text>
       </Animated.View>
     </Pressable>
   );
@@ -263,13 +265,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-around',
-    height: 56,
+    minHeight: 56,
   },
   tabButton: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    height: '100%',
+    minHeight: 48,
+    minWidth: 48,
+    paddingVertical: spacing.xs,
   },
   tabContent: {
     alignItems: 'center',

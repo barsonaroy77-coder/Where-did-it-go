@@ -12,7 +12,9 @@ import {
   View,
 } from 'react-native';
 import { useDatabase } from '@/db';
-import { TransactionRow, TransactionType } from '@/db/types';
+import { useLiveQuery } from '@/db/live';
+import { CategoryRow, TransactionRow, TransactionType } from '@/db/types';
+import { getCategory } from '@/db/repositories/categories';
 import { createTransaction, updateTransaction } from '@/db/repositories/transactions';
 import { useAuth } from '@/hooks/useAuth';
 import { useCategories } from '@/hooks/useCategories';
@@ -25,12 +27,14 @@ import { todayLocal } from '@/lib/dates';
 import { applyKeypadKey } from '@/lib/amountKeypad';
 import { deleteWithUndo } from '@/lib/transactionActions';
 import {
+  buildCategoryChipsForForm,
   chooseDefaultCategory,
   cleanAmountInputForParse,
   getMostRecentCategoryIdForType,
   getQuickDate,
   validateTransactionForm,
 } from '@/lib/transactionForm';
+import { useLayoutMode } from '@/lib/fontScale';
 import { runSync } from '@/sync/engine';
 import { MagicEntrySlot } from './MagicEntrySlot';
 import { CustomKeypad } from './CustomKeypad';
@@ -59,6 +63,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
   onSuccess,
   onCancel,
 }) => {
+  const layoutMode = useLayoutMode();
   const { db } = useDatabase();
   const { user, profile } = useAuth();
   const toast = useToast();
@@ -101,6 +106,30 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
   // Categories for current type
   const { categories, loading: categoriesLoading } = useCategories(type);
 
+  // In edit mode, observe the transaction's initial category so we can show it as an
+  // "(archived)" chip if it was archived after the transaction was created.
+  const initialCategoryId = mode === 'edit' ? initialTransaction?.category_id : undefined;
+  const { data: initialCategoryData } = useLiveQuery<CategoryRow | null>(
+    ['categories'],
+    async (database) => {
+      if (!initialCategoryId) return null;
+      return getCategory(database, initialCategoryId);
+    },
+    [initialCategoryId]
+  );
+
+  const categoryChips = useMemo(
+    () =>
+      buildCategoryChipsForForm({
+        mode,
+        type,
+        activeCategories: categories,
+        existingTransactionCategory: initialCategoryData,
+        existingTransactionCategoryId: initialTransaction?.category_id,
+      }),
+    [mode, type, categories, initialCategoryData, initialTransaction?.category_id]
+  );
+
   // Initialize or maintain default category in Add mode
   useEffect(() => {
     if (mode === 'add' && db) {
@@ -127,8 +156,13 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
     setType(newType);
     setSelectedCategoryId((prev) => {
       if (!prev) return undefined;
-      const matches = categories.some((c) => c.id === prev && c.type === newType);
-      return matches ? prev : undefined;
+      const matchesActive = categories.some((c) => c.id === prev && c.type === newType);
+      const matchesInitialArchived =
+        mode === 'edit' &&
+        initialCategoryData &&
+        initialCategoryData.id === prev &&
+        initialCategoryData.type === newType;
+      return matchesActive || matchesInitialArchived ? prev : undefined;
     });
   };
 
@@ -293,7 +327,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
   const hasValidAmount = Boolean(
     validationResult.amountMinor !== null && validationResult.amountMinor > 0
   );
-  const hasUsableCategories = categories.length > 0;
+  const hasUsableCategories = categoryChips.length > 0;
   const isFormValid = validationResult.isValid && hasUsableCategories;
 
   let saveButtonTitle = 'Enter an amount to save';
@@ -322,7 +356,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
     >
       {/* 1. Modal Header */}
       <View style={styles.header}>
-        <Text style={styles.headerTitle} maxFontSizeMultiplier={1.5}>
+        <Text style={styles.headerTitle}>
           {mode === 'add' ? 'Add transaction' : 'Edit transaction'}
         </Text>
         <Pressable
@@ -353,22 +387,22 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
             accessibilityLiveRegion="polite"
           >
             {validationResult.errors.amount && (
-              <Text style={styles.errorText} maxFontSizeMultiplier={1.5}>
+              <Text style={styles.errorText}>
                 • {validationResult.errors.amount}
               </Text>
             )}
             {validationResult.errors.category && (
-              <Text style={styles.errorText} maxFontSizeMultiplier={1.5}>
+              <Text style={styles.errorText}>
                 • {validationResult.errors.category}
               </Text>
             )}
             {validationResult.errors.date && (
-              <Text style={styles.errorText} maxFontSizeMultiplier={1.5}>
+              <Text style={styles.errorText}>
                 • {validationResult.errors.date}
               </Text>
             )}
             {validationResult.errors.note && (
-              <Text style={styles.errorText} maxFontSizeMultiplier={1.5}>
+              <Text style={styles.errorText}>
                 • {validationResult.errors.note}
               </Text>
             )}
@@ -378,7 +412,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
         {/* Expense / Income segmented control */}
         <View style={styles.typeSelectorWrapper}>
           <View style={styles.typeSelectorShadow} />
-          <View style={styles.typeSelectorFace}>
+          <View style={[styles.typeSelectorFace, layoutMode === 'xlarge' && styles.typeSelectorFaceStacked]}>
             <Pressable
               accessibilityRole="tab"
               accessibilityLabel="Expense"
@@ -394,7 +428,6 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
                   styles.typeOptionText,
                   type === 'expense' && styles.typeOptionExpenseTextSelected,
                 ]}
-                maxFontSizeMultiplier={1.5}
               >
                 ↘ Expense
               </Text>
@@ -415,7 +448,6 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
                   styles.typeOptionText,
                   type === 'income' && styles.typeOptionIncomeTextSelected,
                 ]}
-                maxFontSizeMultiplier={1.5}
               >
                 ↗ Income
               </Text>
@@ -426,7 +458,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
         {/* Empty Categories Warning */}
         {!categoriesLoading && !hasUsableCategories && (
           <View style={styles.emptyCategoriesCard}>
-            <Text style={styles.emptyCategoriesText} maxFontSizeMultiplier={1.5}>
+            <Text style={styles.emptyCategoriesText}>
               Categories appear after your first sync.
             </Text>
             <Button
@@ -444,7 +476,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
           <View style={styles.amountCardShadow} />
           <View style={styles.amountCardFace}>
             <View style={styles.amountCardTopRow}>
-              <Text style={styles.flowLabel} maxFontSizeMultiplier={1.5}>
+              <Text style={styles.flowLabel}>
                 {type === 'expense' ? 'OUTFLOW RECORD' : 'INFLOW RECORD'}
               </Text>
               <Pressable
@@ -454,7 +486,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
                 hitSlop={8}
                 style={styles.clrButton}
               >
-                <Text style={styles.clrButtonText}>CLR</Text>
+                <Text style={styles.clrButtonText} maxFontSizeMultiplier={1.3}>CLR</Text>
               </Pressable>
             </View>
 
@@ -464,7 +496,12 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
               accessibilityLabel={`Amount: ${amount || '0'} ${currencyCode}`}
               accessibilityLiveRegion="polite"
             >
-              <Text style={styles.currencySymbolText} maxFontSizeMultiplier={1.5}>
+              <Text
+                style={styles.currencySymbolText}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.5}
+              >
                 {currencySymbol}
               </Text>
               <Text
@@ -472,7 +509,9 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
                   styles.amountText,
                   isAmountEmpty && styles.amountTextPlaceholder,
                 ]}
-                maxFontSizeMultiplier={1.5}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.3}
               >
                 {displayAmount}
               </Text>
@@ -483,18 +522,20 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
 
         {/* Category Chips Section */}
         <View style={styles.section}>
-          <Text style={styles.sectionLabel} maxFontSizeMultiplier={1.5}>
+          <Text style={styles.sectionLabel}>
             CATEGORY
           </Text>
           <View style={styles.chipsWrap}>
-            {categories.map((cat) => {
+            {categoryChips.map(({ category: cat, isArchived }) => {
               const isSelected = selectedCategoryId === cat.id;
               return (
                 <Chip
                   key={cat.id}
-                  label={cat.name}
+                  label={isArchived ? `${cat.name} (archived)` : cat.name}
                   selected={isSelected}
-                  accessibilityLabel={`${cat.name} category`}
+                  accessibilityLabel={
+                    isArchived ? `${cat.name} category, archived` : `${cat.name} category`
+                  }
                   onPress={() => setSelectedCategoryId(cat.id)}
                 />
               );
@@ -504,10 +545,10 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
 
         {/* Date Quick Chips Section */}
         <View style={styles.section}>
-          <Text style={styles.sectionLabel} maxFontSizeMultiplier={1.5}>
+          <Text style={styles.sectionLabel}>
             TIMELINE & DETAILS
           </Text>
-          <View style={styles.chipsRow}>
+          <View style={[styles.chipsRow, layoutMode !== 'normal' && styles.chipsRowWrapped]}>
             <Chip
               label="Today"
               selected={isTodaySelected}
@@ -555,7 +596,6 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
                 onFocus={() => setIsEditingNote(true)}
                 onBlur={() => setIsEditingNote(false)}
                 style={styles.noteInput}
-                maxFontSizeMultiplier={1.5}
               />
               {isEditingNote && (
                 <Pressable
@@ -650,9 +690,14 @@ const styles = StyleSheet.create({
     fontSize: fontSizes.xl,
     lineHeight: lineHeights.xl,
     color: colors.text,
+    flexShrink: 1,
   },
   closeBtn: {
     padding: spacing.xs,
+    minWidth: 44,
+    minHeight: 44,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   closeBtnText: {
     fontFamily: fonts.bold,
@@ -703,8 +748,12 @@ const styles = StyleSheet.create({
     padding: 4,
     gap: 6,
   },
+  typeSelectorFaceStacked: {
+    flexDirection: 'column',
+  },
   typeOption: {
     flex: 1,
+    minHeight: 44,
     paddingVertical: spacing.sm,
     alignItems: 'center',
     justifyContent: 'center',
@@ -789,6 +838,9 @@ const styles = StyleSheet.create({
     backgroundColor: '#FEE2E2',
     paddingVertical: 2,
     paddingHorizontal: spacing.sm,
+    minHeight: 36,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   clrButtonText: {
     fontFamily: fonts.bold,
@@ -810,6 +862,7 @@ const styles = StyleSheet.create({
     fontFamily: fonts.bold,
     fontSize: 56,
     color: colors.text,
+    flexShrink: 1,
   },
   amountTextPlaceholder: {
     color: colors.textMuted,
@@ -836,6 +889,9 @@ const styles = StyleSheet.create({
   chipsRow: {
     flexDirection: 'row',
     gap: spacing.xs,
+  },
+  chipsRowWrapped: {
+    flexWrap: 'wrap',
   },
   noteRowWrapper: {
     width: '100%',

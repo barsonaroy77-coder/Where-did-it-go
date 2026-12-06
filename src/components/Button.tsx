@@ -240,20 +240,24 @@ const styles = StyleSheet.create({
     backgroundColor: colors.negative,
   },
   sizeSm: {
+    minHeight: 40,
     paddingVertical: spacing.xs,
     paddingHorizontal: spacing.md,
   },
   sizeMd: {
+    minHeight: 48,
     paddingVertical: spacing.sm,
     paddingHorizontal: spacing.lg,
   },
   sizeLg: {
+    minHeight: 54,
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.xl,
   },
   text: {
     fontFamily: fonts.bold,
     textAlign: 'center',
+    flexShrink: 1,
   },
   textSm: {
     fontSize: fontSizes.sm,

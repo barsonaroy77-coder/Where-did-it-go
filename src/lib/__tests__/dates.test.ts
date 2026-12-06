@@ -4,6 +4,9 @@ import {
   firstOfMonth,
   monthKey,
   addMonths,
+  addDays,
+  getDayOfWeek,
+  getLastNDays,
   monthRange,
   resolveRelativeDate,
   isLeapYear,
@@ -152,6 +155,45 @@ describe('dates.ts', () => {
       expect(resolveRelativeDate('last week', '2026-11-07')).toBeNull();
       expect(resolveRelativeDate('monday', '2026-11-07')).toBeNull();
       expect(resolveRelativeDate('', '2026-11-07')).toBeNull();
+    });
+  });
+
+  describe('addDays, getDayOfWeek, and getLastNDays', () => {
+    it('adds and subtracts days accurately across month and leap year boundaries', () => {
+      expect(addDays('2026-11-28', 1)).toBe('2026-11-29');
+      expect(addDays('2026-11-30', 1)).toBe('2026-12-01');
+      expect(addDays('2026-12-31', 1)).toBe('2027-01-01');
+      expect(addDays('2026-11-01', -1)).toBe('2026-10-31');
+      expect(addDays('2024-03-01', -1)).toBe('2024-02-29'); // Leap year
+      expect(addDays('2025-03-01', -1)).toBe('2025-02-28'); // Non-leap year
+    });
+
+    it('returns day of week info with name and initial', () => {
+      // 2026-11-28 is a Saturday
+      const sat = getDayOfWeek('2026-11-28');
+      expect(sat.dayIndex).toBe(6);
+      expect(sat.dayName).toBe('Saturday');
+      expect(sat.dayInitial).toBe('S');
+
+      // 2026-11-23 is a Monday
+      const mon = getDayOfWeek('2026-11-23');
+      expect(mon.dayIndex).toBe(1);
+      expect(mon.dayName).toBe('Monday');
+      expect(mon.dayInitial).toBe('M');
+    });
+
+    it('generates last N consecutive days ending at endDate', () => {
+      const days = getLastNDays('2026-11-01', 7);
+      expect(days).toHaveLength(7);
+      expect(days).toEqual([
+        '2026-10-26',
+        '2026-10-27',
+        '2026-10-28',
+        '2026-10-29',
+        '2026-10-30',
+        '2026-10-31',
+        '2026-11-01',
+      ]);
     });
   });
 });

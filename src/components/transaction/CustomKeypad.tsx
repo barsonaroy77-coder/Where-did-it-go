@@ -62,7 +62,7 @@ const KeypadKey: React.FC<KeypadKeyProps> = ({
               isBackspace && styles.backspaceText,
               disabled && styles.disabledText,
             ]}
-            maxFontSizeMultiplier={1.5}
+            maxFontSizeMultiplier={1.3}
           >
             {label}
           </Text>
@@ -173,7 +173,7 @@ const styles = StyleSheet.create({
   },
   keyWrapper: {
     flex: 1,
-    height: 52,
+    minHeight: 52,
     position: 'relative',
     marginRight: shadowOffsets.default.width,
     marginBottom: shadowOffsets.default.height,

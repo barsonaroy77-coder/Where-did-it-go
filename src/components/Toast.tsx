@@ -220,7 +220,6 @@ export const Toast: React.FC<ToastProps> = ({
               { color: variantTextColor },
               messageStyle,
             ]}
-            numberOfLines={1}
           >
             {message}
           </Text>
@@ -230,7 +229,6 @@ export const Toast: React.FC<ToastProps> = ({
                 styles.subtitle,
                 { color: variant === 'default' ? colors.textSecondary : colors.white },
               ]}
-              numberOfLines={1}
             >
               {subtitle}
             </Text>
@@ -262,7 +260,7 @@ export const Toast: React.FC<ToastProps> = ({
                 </Text>
                 {showCountdown ? (
                   <View style={styles.countdownBadge}>
-                    <Text style={styles.countdownText}>{remainingSecs}s</Text>
+                    <Text style={styles.countdownText} maxFontSizeMultiplier={1.3}>{remainingSecs}s</Text>
                   </View>
                 ) : null}
               </View>
@@ -426,6 +424,7 @@ const styles = StyleSheet.create({
     borderRadius: radii.md,
     paddingVertical: spacing[3],
     paddingHorizontal: spacing.md,
+    minHeight: 52,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -444,6 +443,7 @@ const styles = StyleSheet.create({
     fontFamily: fonts.medium,
     fontSize: fontSizes.sm,
     lineHeight: lineHeights.sm,
+    flexShrink: 1,
   },
   messageColumn: {
     flex: 1,
@@ -454,6 +454,7 @@ const styles = StyleSheet.create({
     fontSize: fontSizes.xs,
     lineHeight: lineHeights.xs,
     marginTop: 2,
+    flexShrink: 1,
   },
   actionsContainer: {
     flexDirection: 'row',
@@ -482,6 +483,8 @@ const styles = StyleSheet.create({
     borderRadius: radii.sm,
     paddingVertical: spacing.xs,
     paddingHorizontal: spacing.sm,
+    minHeight: 44,
+    minWidth: 44,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -504,6 +507,8 @@ const styles = StyleSheet.create({
   },
   closeButton: {
     padding: spacing.xs,
+    minWidth: 44,
+    minHeight: 44,
     alignItems: 'center',
     justifyContent: 'center',
   },

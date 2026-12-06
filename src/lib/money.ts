@@ -6,6 +6,8 @@
  * NO floating-point arithmetic is used for money conversion or calculations.
  */
 
+import { getCurrency } from './currencies';
+
 export const MAX_AMOUNT = 9007199254740991; // Number.MAX_SAFE_INTEGER
 
 export type MoneyParseErrorCode =
@@ -178,3 +180,115 @@ export function sumMoney(list: readonly number[]): number {
   }
   return total;
 }
+
+export type MoneySignOption = 'always' | 'negative-only' | 'never';
+
+export interface MoneyDisplayOptions {
+  sign?: MoneySignOption;
+  showSymbol?: boolean;
+}
+
+export type FormatMoneyDisplayOptions = MoneySignOption | MoneyDisplayOptions;
+
+/**
+ * Pure monetary formatting helper that:
+ * - Formats minor units (integer cents/paise) to string with currency symbol/code.
+ * - Groups thousands (3-3 grouping; for INR uses Indian 3-2-2 lakh grouping).
+ * - Uses the currency symbol if currencies.ts has one and otherwise the code.
+ * - Supports sign option: "always" (+ for positive, - for negative, no sign for 0),
+ *   "negative-only" (- for negative, no sign for positive/zero).
+ * - NEVER uses floating point or parseFloat.
+ */
+export function formatMoneyDisplay(
+  amount: number,
+  decimals: number,
+  currencyCode: string,
+  options?: FormatMoneyDisplayOptions
+): string {
+  if (
+    typeof amount !== 'number' ||
+    !Number.isFinite(amount) ||
+    !Number.isInteger(amount)
+  ) {
+    throw new TypeError('Amount must be a finite integer in minor units');
+  }
+  if (
+    typeof decimals !== 'number' ||
+    !Number.isInteger(decimals) ||
+    decimals < 0 ||
+    decimals > 4
+  ) {
+    throw new RangeError('Decimals must be an integer between 0 and 4');
+  }
+
+  const signOpt: MoneySignOption =
+    typeof options === 'string'
+      ? options
+      : options?.sign ?? 'negative-only';
+  const showSymbol: boolean =
+    typeof options === 'object' && options?.showSymbol !== undefined
+      ? options.showSymbol
+      : true;
+
+  const isNegative = amount < 0;
+  const isZero = amount === 0;
+  const absAmount = Math.abs(amount);
+
+  let signStr = '';
+  if (signOpt === 'always') {
+    if (isNegative) {
+      signStr = '-';
+    } else if (!isZero) {
+      signStr = '+';
+    }
+  } else if (signOpt === 'negative-only') {
+    if (isNegative) {
+      signStr = '-';
+    }
+  }
+
+  const s = absAmount.toString();
+  let intPart: string;
+  let fracPart = '';
+
+  if (decimals === 0) {
+    intPart = s;
+  } else {
+    const padded = s.padStart(decimals + 1, '0');
+    intPart = padded.slice(0, padded.length - decimals);
+    fracPart = padded.slice(padded.length - decimals);
+  }
+
+  // Formatting / grouping
+  let groupedInt: string;
+  const upperCode = (currencyCode || '').trim().toUpperCase();
+
+  if (upperCode === 'INR') {
+    if (intPart.length <= 3) {
+      groupedInt = intPart;
+    } else {
+      const last3 = intPart.slice(-3);
+      const rest = intPart.slice(0, -3);
+      const groupedRest = rest.replace(/\B(?=(\d{2})+(?!\d))/g, ',');
+      groupedInt = `${groupedRest},${last3}`;
+    }
+  } else {
+    groupedInt = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  }
+
+  const numStr = decimals > 0 ? `${groupedInt}.${fracPart}` : groupedInt;
+
+  if (!showSymbol || !currencyCode) {
+    return `${signStr}${numStr}`;
+  }
+
+  const currency = getCurrency(upperCode);
+  const symbol = currency?.symbol;
+
+  if (symbol) {
+    return `${signStr}${symbol}${numStr}`;
+  } else {
+    return `${signStr}${upperCode} ${numStr}`;
+  }
+}
+

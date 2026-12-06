@@ -234,3 +234,73 @@ export function resolveRelativeDate(
 
   return null;
 }
+
+const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as const;
+const DAY_INITIALS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'] as const;
+
+/**
+ * Adds n calendar days to a YYYY-MM-DD date string.
+ * Uses Date.UTC so no timezone or daylight savings changes affect the date.
+ */
+export function addDays(dateStr: string, n: number): string {
+  if (typeof dateStr !== 'string') {
+    throw new TypeError('Input date must be a string');
+  }
+  if (!Number.isInteger(n)) {
+    throw new TypeError('Day count n must be an integer');
+  }
+  const match = dateStr.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!match) {
+    throw new RangeError(`Invalid date format (must be YYYY-MM-DD): "${dateStr}"`);
+  }
+  const [, yStr, mStr, dStr] = match;
+  const y = parseInt(yStr, 10);
+  const m = parseInt(mStr, 10);
+  const d = parseInt(dStr, 10);
+
+  const utc = new Date(Date.UTC(y, m - 1, d + n));
+  const newY = utc.getUTCFullYear();
+  const newM = String(utc.getUTCMonth() + 1).padStart(2, '0');
+  const newD = String(utc.getUTCDate()).padStart(2, '0');
+  return `${newY}-${newM}-${newD}`;
+}
+
+export interface DayOfWeekInfo {
+  dayIndex: number; // 0 = Sunday, 1 = Monday, ..., 6 = Saturday
+  dayName: string; // 'Monday', 'Tuesday', etc.
+  dayInitial: string; // 'M', 'T', 'W', 'T', 'F', 'S', 'S'
+}
+
+/**
+ * Returns the day of week information for a given YYYY-MM-DD string.
+ */
+export function getDayOfWeek(dateStr: string): DayOfWeekInfo {
+  if (!isValidDateString(dateStr)) {
+    throw new RangeError(`Invalid date string: "${dateStr}"`);
+  }
+  const [yStr, mStr, dStr] = dateStr.split('-');
+  const y = parseInt(yStr, 10);
+  const m = parseInt(mStr, 10);
+  const d = parseInt(dStr, 10);
+
+  const utc = new Date(Date.UTC(y, m - 1, d));
+  const dayIndex = utc.getUTCDay();
+  return {
+    dayIndex,
+    dayName: DAY_NAMES[dayIndex],
+    dayInitial: DAY_INITIALS[dayIndex],
+  };
+}
+
+/**
+ * Returns an array of consecutive YYYY-MM-DD strings of length n ending on endDate.
+ */
+export function getLastNDays(endDate: string, n: number = 7): string[] {
+  if (n <= 0) return [];
+  const days: string[] = [];
+  for (let i = n - 1; i >= 0; i--) {
+    days.push(addDays(endDate, -i));
+  }
+  return days;
+}
+

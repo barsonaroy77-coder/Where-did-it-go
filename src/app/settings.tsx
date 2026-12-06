@@ -1,14 +1,22 @@
 import React, { useState } from 'react';
-import { StyleSheet, Text, View, ScrollView } from 'react-native';
-import { Stack } from 'expo-router';
-import { Button, EmptyState, useToast } from '@/components';
-import { colors, fonts, fontSizes, lineHeights, spacing } from '@/theme';
+import { StyleSheet, View, ScrollView } from 'react-native';
+import { Href, Stack, router } from 'expo-router';
+import { Button, ScreenHeader, SettingsRow, useToast } from '@/components';
+import { borderWidths, colors, radii, shadowOffsets, spacing } from '@/theme';
 import { useAuth } from '@/hooks/useAuth';
 
 export default function SettingsRoute() {
-  const { user, profile, signOut } = useAuth();
+  const { signOut } = useAuth();
   const { showToast } = useToast();
   const [isSigningOut, setIsSigningOut] = useState(false);
+
+  const handleBack = () => {
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace('/');
+    }
+  };
 
   const handleSignOut = async () => {
     setIsSigningOut(true);
@@ -26,31 +34,39 @@ export default function SettingsRoute() {
     <>
       <Stack.Screen
         options={{
+          headerShown: false,
           title: 'Settings',
-          headerStyle: { backgroundColor: colors.background },
-          headerTintColor: colors.text,
-          headerBackTitle: 'Back',
         }}
       />
-      <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-        <Text style={styles.title}>Settings</Text>
-        <EmptyState
-          title="Settings & Preferences"
-          message={`Currency: ${profile?.currency ?? 'USD'} | Account: ${user?.email ?? 'User'}. Full preferences, budgets, recurring rules, and export will appear here.`}
-        />
+      <View style={styles.screen}>
+        <ScreenHeader title="Settings" onBack={handleBack} />
 
-        <View style={styles.footer}>
-          <Button
-            variant="danger"
-            size="lg"
-            fullWidth
-            loading={isSigningOut}
-            disabled={isSigningOut}
-            onPress={handleSignOut}
-            title="Sign Out"
-          />
-        </View>
-      </ScrollView>
+        <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
+          <View style={styles.groupWrapper}>
+            <View pointerEvents="none" style={styles.groupShadow} />
+            <View style={styles.groupCard}>
+              <SettingsRow
+                label="Categories"
+                isLast
+                onPress={() => router.push('/settings/categories' as Href)}
+                accessibilityHint="Manage expense and income categories"
+              />
+            </View>
+          </View>
+
+          <View style={styles.footer}>
+            <Button
+              variant="danger"
+              size="lg"
+              fullWidth
+              loading={isSigningOut}
+              disabled={isSigningOut}
+              onPress={handleSignOut}
+              title="Sign Out"
+            />
+          </View>
+        </ScrollView>
+      </View>
     </>
   );
 }
@@ -60,17 +76,34 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.background,
   },
+  scroll: {
+    flex: 1,
+  },
   content: {
     padding: spacing.md,
     flexGrow: 1,
     justifyContent: 'space-between',
   },
-  title: {
-    fontFamily: fonts.bold,
-    fontSize: fontSizes['2xl'],
-    lineHeight: lineHeights['2xl'],
-    color: colors.text,
-    marginBottom: spacing.sm,
+  groupWrapper: {
+    position: 'relative',
+    marginRight: shadowOffsets.default.width,
+    marginBottom: shadowOffsets.default.height,
+  },
+  groupShadow: {
+    position: 'absolute',
+    top: shadowOffsets.default.height,
+    left: shadowOffsets.default.width,
+    right: -shadowOffsets.default.width,
+    bottom: -shadowOffsets.default.height,
+    backgroundColor: colors.border,
+    borderRadius: radii.md,
+  },
+  groupCard: {
+    backgroundColor: colors.surface,
+    borderWidth: borderWidths.thick,
+    borderColor: colors.border,
+    borderRadius: radii.md,
+    overflow: 'hidden',
   },
   footer: {
     marginTop: spacing.xl,

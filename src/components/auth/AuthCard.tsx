@@ -204,7 +204,10 @@ export const AuthCard: React.FC<AuthCardProps> = ({
             onPress={() => resetFormState('sign-in')}
             style={[styles.tab, mode === 'sign-in' && styles.tabActive]}
           >
-            <Text style={[styles.tabText, mode === 'sign-in' && styles.tabTextActive]}>
+            <Text
+              style={[styles.tabText, mode === 'sign-in' && styles.tabTextActive]}
+              maxFontSizeMultiplier={1.3}
+            >
               Sign In
             </Text>
           </Pressable>
@@ -216,7 +219,10 @@ export const AuthCard: React.FC<AuthCardProps> = ({
             onPress={() => resetFormState('sign-up')}
             style={[styles.tab, mode === 'sign-up' && styles.tabActive]}
           >
-            <Text style={[styles.tabText, mode === 'sign-up' && styles.tabTextActive]}>
+            <Text
+              style={[styles.tabText, mode === 'sign-up' && styles.tabTextActive]}
+              maxFontSizeMultiplier={1.3}
+            >
               Create Account
             </Text>
           </Pressable>
@@ -249,7 +255,7 @@ export const AuthCard: React.FC<AuthCardProps> = ({
               </View>
               <Text style={styles.googleButtonText}>Continue with Google</Text>
               <View style={styles.googleTagBadge}>
-                <Text style={styles.googleTagText}>OAuth</Text>
+                <Text style={styles.googleTagText} maxFontSizeMultiplier={1.3}>OAuth</Text>
               </View>
             </View>
           </Button>
@@ -258,7 +264,7 @@ export const AuthCard: React.FC<AuthCardProps> = ({
           <View style={styles.dividerRow}>
             <View style={styles.dividerLine} />
             <View style={styles.dividerBadge}>
-              <Text style={styles.dividerText}>OR WITH EMAIL</Text>
+              <Text style={styles.dividerText} maxFontSizeMultiplier={1.3}>OR WITH EMAIL</Text>
             </View>
             <View style={styles.dividerLine} />
           </View>
@@ -410,6 +416,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
     overflow: 'hidden',
     marginBottom: spacing.md,
+    minHeight: 48,
   },
   tab: {
     flex: 1,
@@ -417,6 +424,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.background,
+    minHeight: 48,
   },
   tabActive: {
     backgroundColor: colors.accent,
@@ -564,6 +572,8 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-end',
     paddingVertical: spacing.xs,
     marginBottom: spacing.sm,
+    minHeight: 44,
+    justifyContent: 'center',
   },
   forgotLinkText: {
     fontFamily: fonts.bold,

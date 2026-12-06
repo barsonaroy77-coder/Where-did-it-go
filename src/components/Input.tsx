@@ -160,6 +160,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: spacing.xs,
     marginBottom: spacing.xs,
   },
   label: {
@@ -167,6 +169,7 @@ const styles = StyleSheet.create({
     fontSize: fontSizes.base,
     lineHeight: lineHeights.base,
     color: colors.text,
+    flexShrink: 1,
   },
   input: {
     backgroundColor: colors.surface,
@@ -179,6 +182,7 @@ const styles = StyleSheet.create({
     color: colors.text,
     paddingVertical: spacing[3],
     paddingHorizontal: spacing.md,
+    minHeight: 48,
   },
   inputWrapper: {
     backgroundColor: colors.surface,
@@ -187,6 +191,7 @@ const styles = StyleSheet.create({
     borderRadius: radii.md,
     flexDirection: 'row',
     alignItems: 'center',
+    minHeight: 48,
   },
   inputWithAccessory: {
     flex: 1,
@@ -196,11 +201,14 @@ const styles = StyleSheet.create({
     color: colors.text,
     paddingVertical: spacing[3],
     paddingHorizontal: spacing.md,
+    minHeight: 48,
   },
   rightAccessory: {
     paddingHorizontal: spacing.sm,
     justifyContent: 'center',
     alignItems: 'center',
+    minHeight: 44,
+    minWidth: 44,
   },
   inputFocused: {
     borderColor: colors.border,

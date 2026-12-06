@@ -111,6 +111,77 @@ export function goalProgress(
   };
 }
 
+/**
+ * Calculates savings rate percentage:
+ * ONLY when income > 0 and saved > 0: round(saved / income * 100).
+ * Otherwise returns null.
+ */
+export function calculateSavingsRate(income: number, saved: number): number | null {
+  if (income <= 0 || saved <= 0) {
+    return null;
+  }
+  return Math.round((saved / income) * 100);
+}
+
+/**
+ * Formats a percentage value:
+ * When percent is above 999, returns "999%+".
+ * Otherwise returns `${round(percent)}%`.
+ */
+export function formatPercentage(percent: number): string {
+  if (!Number.isFinite(percent)) {
+    return '0%';
+  }
+  const rounded = Math.round(percent);
+  if (rounded > 999) {
+    return '999%+';
+  }
+  return `${rounded}%`;
+}
+
+export interface GoalCardState {
+  progress: number;
+  filledSegments: number;
+  percentText: string;
+  isGoalReached: boolean;
+  statusChipText: string;
+  accessibilityLabel: string;
+}
+
+/**
+ * Calculates UI display state for a goal card:
+ * - 10-segment filling: floor(progress * 10)
+ * - Text chip: "N% reached", or "Goal reached" when saved >= target
+ * - Negative saved: 0 filled segments, "0% reached", real saved shown
+ */
+export function getGoalCardState(
+  monthlySaved: number,
+  targetAmount: number,
+  goalName?: string
+): GoalCardState {
+  const { progress, isCompleted } = goalProgress(monthlySaved, targetAmount);
+  const isNegative = monthlySaved < 0;
+  const effectiveProgress = isNegative ? 0 : progress;
+  const filledSegments = Math.floor(effectiveProgress * 10);
+  const percentInt = targetAmount > 0 ? Math.round(effectiveProgress * 100) : 0;
+  const isGoalReached = !isNegative && isCompleted && monthlySaved >= targetAmount;
+
+  const percentText = `${percentInt}% reached`;
+  const statusChipText = isGoalReached ? 'Goal reached' : percentText;
+  const namePrefix = goalName ? `${goalName}: ` : '';
+  const accessibilityLabel = `${namePrefix}Savings goal ${percentInt} percent reached`;
+
+  return {
+    progress: effectiveProgress,
+    filledSegments,
+    percentText,
+    isGoalReached,
+    statusChipText,
+    accessibilityLabel,
+  };
+}
+
+
 export type BudgetHealth = 'ok' | 'warning' | 'over';
 
 export interface BudgetStatusResult {

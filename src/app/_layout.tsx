@@ -93,8 +93,30 @@ function RootNavigator({ fontsLoaded }: { fontsLoaded: boolean }) {
         <Stack.Screen
           name="settings"
           options={{
+            headerShown: false,
             title: 'Settings',
             headerBackTitle: 'Back',
+          }}
+        />
+        <Stack.Screen
+          name="settings/categories/index"
+          options={{
+            headerShown: false,
+            title: 'Categories',
+          }}
+        />
+        <Stack.Screen
+          name="settings/categories/new"
+          options={{
+            headerShown: false,
+            title: 'New Category',
+          }}
+        />
+        <Stack.Screen
+          name="settings/categories/[id]"
+          options={{
+            headerShown: false,
+            title: 'Edit Category',
           }}
         />
       </Stack.Protected>

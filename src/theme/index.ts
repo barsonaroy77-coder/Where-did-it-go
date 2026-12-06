@@ -1,4 +1,4 @@
-import { colors } from './colors';
+import { colors, categoryPalette } from './colors';
 import { borders, borderWidths } from './borders';
 import { shadows, shadowOffsets } from './shadows';
 import { spacing } from './spacing';
@@ -16,6 +16,7 @@ export * from './navigation';
 
 export const theme = {
   colors,
+  categoryPalette,
   borders,
   borderWidths,
   shadows,

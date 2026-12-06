@@ -35,6 +35,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useDatabase } from '@/db/DatabaseProvider';
 import { useLiveQuery } from '@/db/live';
 import { useMonth } from '@/lib/MonthProvider';
+import { useLayoutMode } from '@/lib/fontScale';
 import { getCurrency } from '@/lib/currencies';
 import { formatMinorUnits } from '@/lib/money';
 import { getDeficitDisplayMessage } from '@/lib/calculations';
@@ -94,6 +95,7 @@ interface TransactionsQueryResult {
 
 export default function TransactionsScreen() {
   const { db } = useDatabase();
+  const layoutMode = useLayoutMode();
   const { user, profile } = useAuth();
   const { showToast } = useToast();
   const toastHandle = useMemo(() => ({ showToast }), [showToast]);
@@ -405,7 +407,7 @@ export default function TransactionsScreen() {
       return (
         <View style={styles.groupContainer}>
           {/* Date Group Header */}
-          <View style={styles.groupHeaderRow}>
+          <View style={[styles.groupHeaderRow, layoutMode !== 'normal' && styles.groupHeaderRowStacked]}>
             {/* Tag Badge */}
             <View
               style={[
@@ -420,13 +422,14 @@ export default function TransactionsScreen() {
                     ? styles.groupTagTextToday
                     : styles.groupTagTextOther,
                 ]}
+                maxFontSizeMultiplier={1.3}
               >
                 {headerInfo.label}
               </Text>
             </View>
 
             {/* Right Summary: N items • net */}
-            <Text style={styles.groupSummaryText}>
+            <Text style={styles.groupSummaryText} maxFontSizeMultiplier={1.3}>
               {agg.count} {agg.count === 1 ? 'ITEM' : 'ITEMS'} •{' '}
               <Text
                 style={
@@ -468,7 +471,7 @@ export default function TransactionsScreen() {
     return (
       <View style={styles.headerSection}>
         {/* Title row with Month Selector Pill */}
-        <View style={styles.titleRow}>
+        <View style={[styles.titleRow, layoutMode !== 'normal' && styles.titleRowStacked]}>
           <Text style={styles.titleText}>Transactions</Text>
 
           {/* Month selector pill */}
@@ -479,7 +482,7 @@ export default function TransactionsScreen() {
               onPress={handleClearCustomRange}
               style={styles.monthPill}
             >
-              <Text style={styles.monthPillText}>{monthSelectorLabel}</Text>
+              <Text style={styles.monthPillText} maxFontSizeMultiplier={1.3}>{monthSelectorLabel}</Text>
               <View style={styles.monthPillClose}>
                 <XIcon size={14} color={colors.text} strokeWidth={2.5} />
               </View>
@@ -496,7 +499,7 @@ export default function TransactionsScreen() {
                 <ChevronLeftIcon size={16} color={colors.text} strokeWidth={2.5} />
               </Pressable>
 
-              <Text style={styles.monthPillText}>{monthSelectorLabel}</Text>
+              <Text style={styles.monthPillText} maxFontSizeMultiplier={1.3}>{monthSelectorLabel}</Text>
 
               <Pressable
                 accessibilityRole="button"
@@ -554,7 +557,7 @@ export default function TransactionsScreen() {
             <Text style={styles.filtersBtnText}>Filters</Text>
             {activeFiltersCount > 0 ? (
               <View style={styles.filterBadge}>
-                <Text style={styles.filterBadgeText}>{activeFiltersCount}</Text>
+                <Text style={styles.filterBadgeText} maxFontSizeMultiplier={1.3}>{activeFiltersCount}</Text>
               </View>
             ) : null}
           </Pressable>
@@ -562,14 +565,14 @@ export default function TransactionsScreen() {
 
         {/* Active Filter Chips Row */}
         <ScrollView
-          horizontal
+          horizontal={layoutMode === 'normal'}
           showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.chipsRowContent}
-          style={styles.chipsRow}
+          contentContainerStyle={[styles.chipsRowContent, layoutMode !== 'normal' && styles.chipsRowContentWrapped]}
+          style={[styles.chipsRow, layoutMode !== 'normal' && styles.chipsRowStacked]}
         >
           {activeChips.map((chip) => (
             <View key={chip.id} style={styles.activeChip}>
-              <Text style={styles.activeChipText} numberOfLines={1}>
+              <Text style={styles.activeChipText} maxFontSizeMultiplier={1.3} numberOfLines={1}>
                 {chip.label}
               </Text>
               <Pressable
@@ -591,7 +594,7 @@ export default function TransactionsScreen() {
             onPress={() => setIsFilterSheetVisible(true)}
             style={styles.addFilterChip}
           >
-            <Text style={styles.addFilterChipText}>+ Add filter</Text>
+            <Text style={styles.addFilterChipText} maxFontSizeMultiplier={1.3}>+ Add filter</Text>
           </Pressable>
 
           {/* Clear all button */}
@@ -620,37 +623,58 @@ export default function TransactionsScreen() {
             </Text>
           ) : (
             <>
-              <View style={styles.totalsRow}>
+              <View style={[styles.totalsRow, layoutMode !== 'normal' && styles.totalsRowStacked]}>
                 {/* Income */}
-                <View style={styles.totalsCol}>
+                <View style={[styles.totalsCol, layoutMode !== 'normal' && styles.totalsColStacked]}>
                   <Text style={styles.totalsColLabel}>INCOME</Text>
-                  <Text style={[styles.totalsColValue, styles.incomeValue]}>
+                  <Text
+                    style={[styles.totalsColValue, styles.incomeValue]}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit={true}
+                    minimumFontScale={0.7}
+                  >
                     +{currencyInfo.symbol}
                     {formatMinorUnits(totals.income, currencyInfo.decimals)}
                   </Text>
                 </View>
 
-                <View style={styles.totalsDivider} />
+                {layoutMode === 'normal' ? (
+                  <View style={styles.totalsDivider} />
+                ) : (
+                  <View style={styles.totalsDividerHorizontal} />
+                )}
 
                 {/* Spent */}
-                <View style={styles.totalsCol}>
+                <View style={[styles.totalsCol, layoutMode !== 'normal' && styles.totalsColStacked]}>
                   <Text style={styles.totalsColLabel}>SPENT</Text>
-                  <Text style={[styles.totalsColValue, styles.spentValue]}>
+                  <Text
+                    style={[styles.totalsColValue, styles.spentValue]}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit={true}
+                    minimumFontScale={0.7}
+                  >
                     -{currencyInfo.symbol}
                     {formatMinorUnits(totals.spent, currencyInfo.decimals)}
                   </Text>
                 </View>
 
-                <View style={styles.totalsDivider} />
+                {layoutMode === 'normal' ? (
+                  <View style={styles.totalsDivider} />
+                ) : (
+                  <View style={styles.totalsDividerHorizontal} />
+                )}
 
                 {/* Net */}
-                <View style={styles.totalsCol}>
+                <View style={[styles.totalsCol, layoutMode !== 'normal' && styles.totalsColStacked]}>
                   <Text style={styles.totalsColLabel}>NET</Text>
                   <Text
                     style={[
                       styles.totalsColValue,
                       totals.net >= 0 ? styles.netPositive : styles.netNegative,
                     ]}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit={true}
+                    minimumFontScale={0.7}
                   >
                     {totals.net >= 0 ? '+' : '-'}
                     {currencyInfo.symbol}
@@ -692,6 +716,7 @@ export default function TransactionsScreen() {
     totals,
     currencyInfo,
     showDeficitMessage,
+    layoutMode,
   ]);
 
   // Loading skeleton state
@@ -769,7 +794,7 @@ export default function TransactionsScreen() {
             {/* Tilted Sticker: -3deg */}
             <View style={styles.emptyStickerWrapper}>
               <View style={styles.emptySticker}>
-                <Text style={styles.emptyStickerText}>★ EMPTY LEDGER ★</Text>
+                <Text style={styles.emptyStickerText} maxFontSizeMultiplier={1.3}>★ EMPTY LEDGER ★</Text>
               </View>
             </View>
 
@@ -855,6 +880,11 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
   },
+  titleRowStacked: {
+    flexDirection: 'column',
+    alignItems: 'flex-start',
+    gap: spacing.xs,
+  },
   titleText: {
     fontFamily: fonts.bold,
     fontSize: fontSizes['2xl'], // 24px
@@ -869,6 +899,7 @@ const styles = StyleSheet.create({
     borderWidth: borderWidths.regular,
     borderColor: colors.border,
     borderRadius: radii.full,
+    minHeight: 40,
     paddingVertical: spacing.xs,
     paddingHorizontal: spacing.sm + 2,
   },
@@ -905,7 +936,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     borderRadius: radii.md,
     paddingHorizontal: spacing.sm,
-    height: 44,
+    minHeight: 48,
     gap: spacing.xs,
   },
   searchInput: {
@@ -922,7 +953,7 @@ const styles = StyleSheet.create({
     borderWidth: borderWidths.regular,
     borderColor: colors.border,
     borderRadius: radii.md,
-    height: 44,
+    minHeight: 48,
     paddingHorizontal: spacing.sm + 2,
     gap: spacing.xs,
   },
@@ -950,9 +981,18 @@ const styles = StyleSheet.create({
   chipsRow: {
     flexGrow: 0,
   },
+  chipsRowStacked: {
+    flexGrow: 1,
+  },
   chipsRowContent: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: spacing.xs,
+  },
+  chipsRowContentWrapped: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
     gap: spacing.xs,
   },
   activeChip: {
@@ -965,12 +1005,13 @@ const styles = StyleSheet.create({
     borderRadius: radii.full,
     paddingVertical: spacing.xs - 2,
     paddingHorizontal: spacing.sm,
+    minHeight: 32,
   },
   activeChipText: {
     fontFamily: fonts.bold,
     fontSize: fontSizes.xs,
     color: colors.text,
-    maxWidth: 160,
+    flexShrink: 1,
   },
   chipRemoveBtn: {
     alignItems: 'center',
@@ -1018,9 +1059,21 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingVertical: spacing.xs,
   },
+  totalsRowStacked: {
+    flexDirection: 'column',
+    gap: spacing.sm,
+    alignItems: 'stretch',
+  },
   totalsCol: {
     flex: 1,
     alignItems: 'center',
+  },
+  totalsColStacked: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    width: '100%',
+    minHeight: 28,
   },
   totalsColLabel: {
     fontFamily: fonts.bold,
@@ -1051,6 +1104,12 @@ const styles = StyleSheet.create({
     height: 36,
     backgroundColor: '#E5E5E5',
   },
+  totalsDividerHorizontal: {
+    width: '100%',
+    height: 1,
+    backgroundColor: '#E5E5E5',
+    marginVertical: 2,
+  },
   deficitLineContainer: {
     marginTop: spacing.sm,
     paddingTop: spacing.xs,
@@ -1079,6 +1138,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: spacing.xs,
     paddingHorizontal: 2,
+  },
+  groupHeaderRowStacked: {
+    flexDirection: 'column',
+    alignItems: 'flex-start',
+    gap: spacing.xs,
   },
   groupTag: {
     borderRadius: radii.sm,
@@ -1208,7 +1272,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: spacing.xs,
     marginBottom: spacing.lg,
-    maxWidth: 280,
+    maxWidth: '100%',
   },
   emptyAddBtn: {
     minWidth: 200,

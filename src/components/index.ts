@@ -28,9 +28,18 @@ export type { SyncStatusChipProps, SyncStatusCounts, SyncStatusText } from './Sy
 
 export { AppHeader } from './AppHeader';
 export { AppTabBar } from './AppTabBar';
+export { ScreenHeader } from './ScreenHeader';
+export type { ScreenHeaderProps } from './ScreenHeader';
+export { CategoryIconBox } from './CategoryIconBox';
+export type { CategoryIconBoxProps } from './CategoryIconBox';
+export { SettingsRow } from './SettingsRow';
+export type { SettingsRowProps } from './SettingsRow';
 
 export * from './icons';
 export * from './illustrations';
 export * from './transaction';
+export * from './category';
+export * from './SegmentedProgress';
+export * from './charts';
 
 

@@ -802,53 +802,323 @@ export const CoffeeIcon: React.FC<IconProps> = ({
 );
 
 /**
+ * Neobrutalist Info (i) icon.
+ */
+export const InfoIcon: React.FC<IconProps> = ({
+  size = DEFAULT_SIZE,
+  color = DEFAULT_COLOR,
+  strokeWidth = DEFAULT_STROKE_WIDTH,
+  ...props
+}) => (
+  <Svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke={color}
+    strokeWidth={strokeWidth}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    {...props}
+  >
+    <Path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z" />
+    <Path d="M12 16v-4" />
+    <Path d="M12 8h.01" />
+  </Svg>
+);
+
+const IconFrame: React.FC<IconProps & { paths: readonly string[] }> = ({
+  size = DEFAULT_SIZE,
+  color = DEFAULT_COLOR,
+  strokeWidth = DEFAULT_STROKE_WIDTH,
+  paths,
+  ...props
+}) => (
+  <Svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke={color}
+    strokeWidth={strokeWidth}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    {...props}
+  >
+    {paths.map((d, idx) => (
+      <Path key={idx} d={d} />
+    ))}
+  </Svg>
+);
+
+const createCategorySvgIcon = (paths: readonly string[]): React.FC<IconProps> => {
+  const Component: React.FC<IconProps> = (props) => <IconFrame paths={paths} {...props} />;
+  return Component;
+};
+
+/** Laptop icon (seed: freelance). */
+export const LaptopIcon = createCategorySvgIcon([
+  'M4 5h16a1 1 0 0 1 1 1v10H3V6a1 1 0 0 1 1-1z',
+  'M2 19h20',
+]);
+
+/** Gift icon (seed: gift). */
+export const GiftIcon = createCategorySvgIcon([
+  'M20 12v10H4V12',
+  'M2 7h20v5H2z',
+  'M12 22V7',
+  'M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z',
+  'M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z',
+]);
+
+/** Arrow-down-circle icon (seed: other income). */
+export const ArrowDownCircleIcon = createCategorySvgIcon([
+  'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z',
+  'M8 12l4 4 4-4',
+  'M12 8v8',
+]);
+
+/** Bolt / utilities icon. */
+export const BoltIcon = createCategorySvgIcon([
+  'M13 2L3 14h9l-1 8 10-12h-9l1-8z',
+]);
+
+/** Wallet icon. */
+export const WalletIcon = createCategorySvgIcon([
+  'M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1',
+  'M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4',
+]);
+
+/** Star icon. */
+export const StarIcon = createCategorySvgIcon([
+  'M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z',
+]);
+
+/** Plane / travel icon. */
+export const PlaneIcon = createCategorySvgIcon([
+  'M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z',
+]);
+
+/** Book / education icon. */
+export const BookIcon = createCategorySvgIcon([
+  'M4 19.5A2.5 2.5 0 0 1 6.5 17H20',
+  'M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z',
+]);
+
+/** Paw / pets icon. */
+export const PawIcon = createCategorySvgIcon([
+  'M12 14c-2.5 0-4.5 2-4.5 4.2 0 1.4 1.1 2.3 2.5 2.3 1 0 1.5-.4 2-.4s1 .4 2 .4c1.4 0 2.5-.9 2.5-2.3C16.5 16 14.5 14 12 14z',
+  'M7 10.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z',
+  'M17 10.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z',
+  'M10 7a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z',
+  'M14 7a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z',
+]);
+
+/** Tag icon. */
+export const TagIcon = createCategorySvgIcon([
+  'M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z',
+  'M7 7h.01',
+]);
+
+/** Repeat / subscription icon. */
+export const RepeatIcon = createCategorySvgIcon([
+  'M17 1l4 4-4 4',
+  'M3 11V9a4 4 0 0 1 4-4h14',
+  'M7 23l-4-4 4-4',
+  'M21 13v2a4 4 0 0 1-4 4H3',
+]);
+
+/** Lock icon. */
+export const LockIcon = createCategorySvgIcon([
+  'M5 11h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2z',
+  'M7 11V7a5 5 0 0 1 10 0v4',
+]);
+
+/** TV icon. */
+export const TvIcon = createCategorySvgIcon([
+  'M2 7h20a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z',
+  'M17 2l-5 5-5-5',
+]);
+
+/** Wifi / internet icon. */
+export const WifiIcon = createCategorySvgIcon([
+  'M5 12.55a11 11 0 0 1 14.08 0',
+  'M1.42 9a16 16 0 0 1 21.16 0',
+  'M8.53 16.11a6 6 0 0 1 6.95 0',
+  'M12 20h.01',
+]);
+
+/** Palette / hobbies icon. */
+export const PaletteIcon = createCategorySvgIcon([
+  'M12 2a10 10 0 0 0 0 20c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.4A4.6 4.6 0 0 0 22 10.8C22 5.9 17.5 2 12 2z',
+  'M7.5 11.5h.01',
+  'M10.5 7.5h.01',
+  'M15.5 8.5h.01',
+]);
+
+/** Dumbbell / fitness icon. */
+export const DumbbellIcon = createCategorySvgIcon([
+  'M6.5 6.5l11 11',
+  'M21 21l-1-1',
+  'M3 3l1 1',
+  'M18 22l4-4',
+  'M2 6l4-4',
+  'M3 10l7-7',
+  'M14 21l7-7',
+]);
+
+const CATEGORY_ICON_COMPONENTS: Record<string, React.FC<IconProps>> = {
+  utensils: UtensilsIcon,
+  food: UtensilsIcon,
+  restaurant: UtensilsIcon,
+  coffee: CoffeeIcon,
+  cafe: CoffeeIcon,
+  cup: CoffeeIcon,
+  car: CarIcon,
+  transport: CarIcon,
+  transit: CarIcon,
+  home: HomeIcon,
+  rent: HomeIcon,
+  housing: HomeIcon,
+  receipt: ReceiptIcon,
+  bills: ReceiptIcon,
+  tag: TagIcon,
+  'shopping-bag': ShoppingBagIcon,
+  shopping: ShoppingBagIcon,
+  bag: ShoppingBagIcon,
+  cart: ShoppingBagIcon,
+  basket: ShoppingBagIcon,
+  heart: HeartIcon,
+  health: HeartIcon,
+  medical: HeartIcon,
+  film: FilmIcon,
+  entertainment: FilmIcon,
+  movie: FilmIcon,
+  briefcase: BriefcaseIcon,
+  salary: BriefcaseIcon,
+  work: BriefcaseIcon,
+  laptop: LaptopIcon,
+  freelance: LaptopIcon,
+  gift: GiftIcon,
+  'arrow-down-circle': ArrowDownCircleIcon,
+  'more-horizontal': MoreHorizontalIcon,
+  other: MoreHorizontalIcon,
+  bolt: BoltIcon,
+  wallet: WalletIcon,
+  star: StarIcon,
+  plane: PlaneIcon,
+  book: BookIcon,
+  paw: PawIcon,
+  repeat: RepeatIcon,
+  lock: LockIcon,
+  tv: TvIcon,
+  wifi: WifiIcon,
+  palette: PaletteIcon,
+  dumbbell: DumbbellIcon,
+};
+
+/**
  * Maps category icon name string to an SVG icon component, or returns null if not mapped.
+ * Unknown icon names return null so callers fall back to the first letter of the category name.
  */
 export function getCategoryIconComponent(iconName?: string): React.FC<IconProps> | null {
   if (!iconName) return null;
   const normalized = iconName.toLowerCase().trim();
-  switch (normalized) {
+  return CATEGORY_ICON_COMPONENTS[normalized] ?? null;
+}
+
+export interface CategoryIconProps extends IconProps {
+  iconName?: string;
+}
+
+/**
+ * Renders the mapped SVG icon for a category icon name, or null if unknown.
+ */
+export const CategoryIcon: React.FC<CategoryIconProps> = ({
+  iconName,
+  size = DEFAULT_SIZE,
+  color = DEFAULT_COLOR,
+  strokeWidth = DEFAULT_STROKE_WIDTH,
+  ...props
+}) => {
+  if (!iconName) return null;
+  switch (iconName.toLowerCase().trim()) {
     case 'utensils':
     case 'food':
     case 'restaurant':
-      return UtensilsIcon;
+      return <UtensilsIcon size={size} color={color} strokeWidth={strokeWidth} {...props} />;
     case 'coffee':
     case 'cafe':
     case 'cup':
-      return CoffeeIcon;
+      return <CoffeeIcon size={size} color={color} strokeWidth={strokeWidth} {...props} />;
     case 'car':
     case 'transport':
     case 'transit':
-      return CarIcon;
+      return <CarIcon size={size} color={color} strokeWidth={strokeWidth} {...props} />;
     case 'home':
     case 'rent':
     case 'housing':
-      return HomeIcon;
+      return <HomeIcon size={size} color={color} strokeWidth={strokeWidth} {...props} />;
     case 'receipt':
     case 'bills':
+      return <ReceiptIcon size={size} color={color} strokeWidth={strokeWidth} {...props} />;
     case 'tag':
-      return ReceiptIcon;
+      return <TagIcon size={size} color={color} strokeWidth={strokeWidth} {...props} />;
     case 'shopping-bag':
     case 'shopping':
+    case 'bag':
     case 'cart':
-      return ShoppingBagIcon;
+    case 'basket':
+      return <ShoppingBagIcon size={size} color={color} strokeWidth={strokeWidth} {...props} />;
     case 'heart':
     case 'health':
     case 'medical':
-      return HeartIcon;
+      return <HeartIcon size={size} color={color} strokeWidth={strokeWidth} {...props} />;
     case 'film':
     case 'entertainment':
     case 'movie':
-      return FilmIcon;
+      return <FilmIcon size={size} color={color} strokeWidth={strokeWidth} {...props} />;
     case 'briefcase':
     case 'salary':
-    case 'freelance':
     case 'work':
-      return BriefcaseIcon;
+      return <BriefcaseIcon size={size} color={color} strokeWidth={strokeWidth} {...props} />;
+    case 'laptop':
+    case 'freelance':
+      return <LaptopIcon size={size} color={color} strokeWidth={strokeWidth} {...props} />;
+    case 'gift':
+      return <GiftIcon size={size} color={color} strokeWidth={strokeWidth} {...props} />;
+    case 'arrow-down-circle':
+      return (
+        <ArrowDownCircleIcon size={size} color={color} strokeWidth={strokeWidth} {...props} />
+      );
     case 'more-horizontal':
     case 'other':
-      return MoreHorizontalIcon;
+      return <MoreHorizontalIcon size={size} color={color} strokeWidth={strokeWidth} {...props} />;
+    case 'bolt':
+      return <BoltIcon size={size} color={color} strokeWidth={strokeWidth} {...props} />;
+    case 'wallet':
+      return <WalletIcon size={size} color={color} strokeWidth={strokeWidth} {...props} />;
+    case 'star':
+      return <StarIcon size={size} color={color} strokeWidth={strokeWidth} {...props} />;
+    case 'plane':
+      return <PlaneIcon size={size} color={color} strokeWidth={strokeWidth} {...props} />;
+    case 'book':
+      return <BookIcon size={size} color={color} strokeWidth={strokeWidth} {...props} />;
+    case 'paw':
+      return <PawIcon size={size} color={color} strokeWidth={strokeWidth} {...props} />;
+    case 'repeat':
+      return <RepeatIcon size={size} color={color} strokeWidth={strokeWidth} {...props} />;
+    case 'lock':
+      return <LockIcon size={size} color={color} strokeWidth={strokeWidth} {...props} />;
+    case 'tv':
+      return <TvIcon size={size} color={color} strokeWidth={strokeWidth} {...props} />;
+    case 'wifi':
+      return <WifiIcon size={size} color={color} strokeWidth={strokeWidth} {...props} />;
+    case 'palette':
+      return <PaletteIcon size={size} color={color} strokeWidth={strokeWidth} {...props} />;
+    case 'dumbbell':
+      return <DumbbellIcon size={size} color={color} strokeWidth={strokeWidth} {...props} />;
     default:
       return null;
   }
-}
+};

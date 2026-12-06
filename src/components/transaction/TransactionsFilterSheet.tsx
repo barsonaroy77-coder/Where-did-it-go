@@ -20,6 +20,7 @@ import {
   spacing,
 } from '@/theme';
 import { CategoryRow, DbLike, TransactionType } from '@/db/types';
+import { useLayoutMode } from '@/lib/fontScale';
 import { CheckIcon, XIcon, CalendarIcon } from '@/components/icons';
 import { parseAmountToMinorUnits, formatMinorUnits } from '@/lib/money';
 import {
@@ -55,6 +56,7 @@ export const TransactionsFilterSheet: React.FC<TransactionsFilterSheetProps> = (
   search,
 }) => {
   const insets = useSafeAreaInsets();
+  const layoutMode = useLayoutMode();
 
   // Local draft state initialized when sheet opens
   const [draftType, setDraftType] = useState<TransactionType | 'all'>(activeFilters.type);
@@ -270,7 +272,7 @@ export const TransactionsFilterSheet: React.FC<TransactionsFilterSheetProps> = (
             {/* 1. Date Range Section */}
             <View style={styles.section}>
               <Text style={styles.sectionTitle}>DATE RANGE</Text>
-              <View style={styles.datePickerRow}>
+              <View style={[styles.datePickerRow, layoutMode !== 'normal' && styles.datePickerRowStacked]}>
                 <Pressable
                   style={styles.dateBox}
                   accessibilityRole="button"
@@ -324,7 +326,7 @@ export const TransactionsFilterSheet: React.FC<TransactionsFilterSheetProps> = (
             {/* 2. Type Section */}
             <View style={styles.section}>
               <Text style={styles.sectionTitle}>TYPE</Text>
-              <View style={styles.segmentedRow}>
+              <View style={[styles.segmentedRow, layoutMode !== 'normal' && styles.segmentedRowStacked]}>
                 {(['all', 'expense', 'income'] as const).map((typeOption) => {
                   const isSelected = draftType === typeOption;
                   const label =
@@ -400,6 +402,7 @@ export const TransactionsFilterSheet: React.FC<TransactionsFilterSheetProps> = (
                           styles.categoryChipText,
                           isSelected && styles.categoryChipTextSelected,
                         ]}
+                        maxFontSizeMultiplier={1.3}
                         numberOfLines={1}
                       >
                         {displayName}
@@ -415,7 +418,7 @@ export const TransactionsFilterSheet: React.FC<TransactionsFilterSheetProps> = (
               <Text style={styles.sectionTitle}>
                 AMOUNT RANGE ({currencyCode})
               </Text>
-              <View style={styles.amountRow}>
+              <View style={[styles.amountRow, layoutMode !== 'normal' && styles.amountRowStacked]}>
                 <View style={styles.amountBox}>
                   <Text style={styles.amountBoxLabel}>MINIMUM</Text>
                   <TextInput
@@ -450,12 +453,12 @@ export const TransactionsFilterSheet: React.FC<TransactionsFilterSheetProps> = (
           </ScrollView>
 
           {/* Bottom Action Buttons */}
-          <View style={styles.actionsRow}>
+          <View style={[styles.actionsRow, layoutMode !== 'normal' && styles.actionsRowStacked]}>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Reset all filters"
               onPress={handleReset}
-              style={styles.resetButton}
+              style={[styles.resetButton, layoutMode !== 'normal' && styles.actionButtonFull]}
             >
               <Text style={styles.resetButtonText}>↺ RESET</Text>
             </Pressable>
@@ -467,6 +470,7 @@ export const TransactionsFilterSheet: React.FC<TransactionsFilterSheetProps> = (
               onPress={handleApply}
               style={[
                 styles.applyButton,
+                layoutMode !== 'normal' && styles.actionButtonFull,
                 Boolean(amountValidation.error || dateError) &&
                   styles.applyButtonDisabled,
               ]}
@@ -547,9 +551,14 @@ const styles = StyleSheet.create({
   },
   closeBtn: {
     padding: spacing.xs,
+    minWidth: 44,
+    minHeight: 44,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   scrollArea: {
     flexGrow: 0,
+    maxHeight: 420,
   },
   scrollContent: {
     padding: spacing.md,
@@ -569,12 +578,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: spacing.sm,
   },
+  datePickerRowStacked: {
+    flexDirection: 'column',
+    gap: spacing.sm,
+  },
   dateBox: {
     flex: 1,
     backgroundColor: colors.surface,
     borderWidth: borderWidths.regular,
     borderColor: colors.border,
     borderRadius: radii.md,
+    minHeight: 52,
     paddingVertical: spacing.sm,
     paddingHorizontal: spacing.md,
     justifyContent: 'center',
@@ -609,6 +623,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: spacing.xs,
   },
+  segmentedRowStacked: {
+    flexDirection: 'column',
+    gap: spacing.xs,
+  },
   segmentBtn: {
     flex: 1,
     flexDirection: 'row',
@@ -619,6 +637,7 @@ const styles = StyleSheet.create({
     borderWidth: borderWidths.regular,
     borderColor: colors.border,
     borderRadius: radii.md,
+    minHeight: 48,
     paddingVertical: spacing.sm,
   },
   segmentBtnSelected: {
@@ -645,6 +664,7 @@ const styles = StyleSheet.create({
     borderWidth: borderWidths.regular,
     borderColor: colors.border,
     borderRadius: radii.full,
+    minHeight: 36,
     paddingVertical: spacing.xs,
     paddingHorizontal: spacing.sm,
   },
@@ -670,12 +690,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: spacing.sm,
   },
+  amountRowStacked: {
+    flexDirection: 'column',
+    gap: spacing.sm,
+  },
   amountBox: {
     flex: 1,
     backgroundColor: colors.surface,
     borderWidth: borderWidths.regular,
     borderColor: colors.border,
     borderRadius: radii.md,
+    minHeight: 52,
     paddingVertical: spacing.xs,
     paddingHorizontal: spacing.sm,
   },
@@ -705,12 +730,21 @@ const styles = StyleSheet.create({
     borderTopWidth: borderWidths.regular,
     borderTopColor: colors.border,
   },
+  actionsRowStacked: {
+    flexDirection: 'column',
+    gap: spacing.sm,
+  },
+  actionButtonFull: {
+    width: '100%',
+    flex: 0,
+  },
   resetButton: {
     flex: 1,
     backgroundColor: colors.surface,
     borderWidth: borderWidths.regular,
     borderColor: colors.border,
     borderRadius: radii.md,
+    minHeight: 48,
     paddingVertical: spacing.md,
     alignItems: 'center',
     justifyContent: 'center',
@@ -726,6 +760,7 @@ const styles = StyleSheet.create({
     borderWidth: borderWidths.regular,
     borderColor: colors.border,
     borderRadius: radii.md,
+    minHeight: 48,
     paddingVertical: spacing.md,
     alignItems: 'center',
     justifyContent: 'center',

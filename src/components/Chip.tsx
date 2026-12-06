@@ -179,6 +179,7 @@ export const Chip: React.FC<ChipProps> = ({
               { color: textColor },
               textStyle,
             ]}
+            maxFontSizeMultiplier={1.3}
             numberOfLines={1}
           >
             {displayContent}
@@ -220,6 +221,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    minHeight: 36,
     paddingVertical: spacing.xs,
     paddingHorizontal: spacing[3],
     gap: spacing.xs,
@@ -236,6 +238,7 @@ const styles = StyleSheet.create({
     fontSize: fontSizes.sm,
     lineHeight: lineHeights.sm,
     textAlign: 'center',
+    flexShrink: 1,
   },
 });
 

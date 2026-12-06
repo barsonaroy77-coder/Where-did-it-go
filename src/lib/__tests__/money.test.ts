@@ -2,6 +2,7 @@ import {
   MAX_AMOUNT,
   parseAmountToMinorUnits,
   formatMinorUnits,
+  formatMoneyDisplay,
   addMoney,
   sumMoney,
 } from '../money';
@@ -154,6 +155,71 @@ describe('money.ts', () => {
     it('throws TypeError for non-safe-integer inputs', () => {
       expect(() => addMoney(1.5, 2)).toThrow(TypeError);
       expect(() => addMoney(1, NaN)).toThrow(TypeError);
+    });
+  });
+
+  describe('formatMoneyDisplay', () => {
+    it('formats 0, 1, 12500, 1234567 in USD and INR with decimals 0 and 2 and negative values', () => {
+      // USD with 2 decimals
+      expect(formatMoneyDisplay(0, 2, 'USD')).toBe('$0.00');
+      expect(formatMoneyDisplay(1, 2, 'USD')).toBe('$0.01');
+      expect(formatMoneyDisplay(12500, 2, 'USD')).toBe('$125.00');
+      expect(formatMoneyDisplay(1234567, 2, 'USD')).toBe('$12,345.67');
+      expect(formatMoneyDisplay(-12500, 2, 'USD')).toBe('-$125.00');
+      expect(formatMoneyDisplay(-1234567, 2, 'USD')).toBe('-$12,345.67');
+
+      // USD with 0 decimals
+      expect(formatMoneyDisplay(0, 0, 'USD')).toBe('$0');
+      expect(formatMoneyDisplay(1, 0, 'USD')).toBe('$1');
+      expect(formatMoneyDisplay(12500, 0, 'USD')).toBe('$12,500');
+      expect(formatMoneyDisplay(1234567, 0, 'USD')).toBe('$1,234,567');
+      expect(formatMoneyDisplay(-12500, 0, 'USD')).toBe('-$12,500');
+      expect(formatMoneyDisplay(-1234567, 0, 'USD')).toBe('-$1,234,567');
+
+      // INR with 2 decimals
+      expect(formatMoneyDisplay(0, 2, 'INR')).toBe('₹0.00');
+      expect(formatMoneyDisplay(1, 2, 'INR')).toBe('₹0.01');
+      expect(formatMoneyDisplay(12500, 2, 'INR')).toBe('₹125.00');
+      expect(formatMoneyDisplay(1234567, 2, 'INR')).toBe('₹12,345.67');
+      expect(formatMoneyDisplay(-12500, 2, 'INR')).toBe('-₹125.00');
+      expect(formatMoneyDisplay(-1234567, 2, 'INR')).toBe('-₹12,345.67');
+
+      // INR with 0 decimals (3-2-2 grouping)
+      expect(formatMoneyDisplay(0, 0, 'INR')).toBe('₹0');
+      expect(formatMoneyDisplay(1, 0, 'INR')).toBe('₹1');
+      expect(formatMoneyDisplay(12500, 0, 'INR')).toBe('₹12,500');
+      expect(formatMoneyDisplay(1234567, 0, 'INR')).toBe('₹12,34,567');
+      expect(formatMoneyDisplay(-12500, 0, 'INR')).toBe('-₹12,500');
+      expect(formatMoneyDisplay(-1234567, 0, 'INR')).toBe('-₹12,34,567');
+    });
+
+    it('handles sign option correctly: "always", "negative-only", "never"', () => {
+      // Positive
+      expect(formatMoneyDisplay(12500, 2, 'USD', { sign: 'always' })).toBe('+$125.00');
+      expect(formatMoneyDisplay(12500, 2, 'USD', { sign: 'negative-only' })).toBe('$125.00');
+      expect(formatMoneyDisplay(12500, 2, 'USD', { sign: 'never' })).toBe('$125.00');
+
+      // Negative
+      expect(formatMoneyDisplay(-12500, 2, 'USD', { sign: 'always' })).toBe('-$125.00');
+      expect(formatMoneyDisplay(-12500, 2, 'USD', { sign: 'negative-only' })).toBe('-$125.00');
+      expect(formatMoneyDisplay(-12500, 2, 'USD', { sign: 'never' })).toBe('$125.00');
+
+      // Zero: no sign even with "always"
+      expect(formatMoneyDisplay(0, 2, 'USD', { sign: 'always' })).toBe('$0.00');
+      expect(formatMoneyDisplay(0, 2, 'USD', { sign: 'negative-only' })).toBe('$0.00');
+      expect(formatMoneyDisplay(0, 2, 'USD', { sign: 'never' })).toBe('$0.00');
+    });
+
+    it('falls back to currency code with space when no symbol is configured', () => {
+      expect(formatMoneyDisplay(12500, 2, 'XYZ')).toBe('XYZ 125.00');
+      expect(formatMoneyDisplay(12500, 2, 'XYZ', { sign: 'always' })).toBe('+XYZ 125.00');
+      expect(formatMoneyDisplay(-12500, 2, 'XYZ', { sign: 'always' })).toBe('-XYZ 125.00');
+    });
+
+    it('throws on non-integer amount or invalid decimals', () => {
+      expect(() => formatMoneyDisplay(12.5, 2, 'USD')).toThrow(TypeError);
+      expect(() => formatMoneyDisplay(12500, -1, 'USD')).toThrow(RangeError);
+      expect(() => formatMoneyDisplay(12500, 5, 'USD')).toThrow(RangeError);
     });
   });
 });

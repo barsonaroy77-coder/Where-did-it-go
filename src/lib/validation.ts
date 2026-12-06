@@ -8,9 +8,22 @@
 
 import { isValidDateString } from './dates';
 import { MAX_AMOUNT } from './money';
+import { isKnownCategoryIcon } from './categoryIcons';
 
 export const MAX_NOTE_LENGTH = 500;
 export const MAX_GOAL_NAME_LENGTH = 100;
+export const MAX_CATEGORY_NAME_LENGTH = 30;
+export const HEX_COLOR_REGEX = /^#[0-9A-Fa-f]{6}$/;
+
+/**
+ * Returns true if value is a #RRGGBB hex color string.
+ */
+export function isValidHexColor(color: unknown): boolean {
+  if (typeof color !== 'string') {
+    return false;
+  }
+  return HEX_COLOR_REGEX.test(color.trim());
+}
 
 export interface ValidationSuccess {
   ok: true;
@@ -191,6 +204,56 @@ export function validateBudgetInput(input: unknown): ValidationResult {
     limit > MAX_AMOUNT
   ) {
     errors.push('INVALID_LIMIT');
+  }
+
+  if (errors.length > 0) {
+    return { ok: false, errors };
+  }
+
+  return { ok: true };
+}
+
+export interface CategoryInput {
+  name?: unknown;
+  icon?: unknown;
+  color?: unknown;
+  type?: unknown;
+}
+
+/**
+ * Validates a category payload.
+ *
+ * Rules:
+ * - name: required string, trimmed length 1..MAX_CATEGORY_NAME_LENGTH (30).
+ * - type: strictly 'income' or 'expense'.
+ * - icon: known category icon name.
+ * - color: valid #RRGGBB hex color string.
+ */
+export function validateCategoryInput(input: unknown): ValidationResult {
+  const errors: string[] = [];
+
+  if (!input || typeof input !== 'object') {
+    return { ok: false, errors: ['INPUT_NOT_OBJECT'] };
+  }
+
+  const cat = input as CategoryInput;
+
+  if (typeof cat.name !== 'string' || cat.name.trim().length === 0) {
+    errors.push('INVALID_NAME_EMPTY');
+  } else if (cat.name.trim().length > MAX_CATEGORY_NAME_LENGTH) {
+    errors.push('NAME_TOO_LONG');
+  }
+
+  if (cat.type !== 'income' && cat.type !== 'expense') {
+    errors.push('INVALID_TYPE');
+  }
+
+  if (!isKnownCategoryIcon(cat.icon)) {
+    errors.push('UNKNOWN_ICON');
+  }
+
+  if (!isValidHexColor(cat.color)) {
+    errors.push('INVALID_COLOR');
   }
 
   if (errors.length > 0) {

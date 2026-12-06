@@ -16,8 +16,9 @@ import {
   SERVER_PLACEHOLDER_TIMESTAMP,
 } from './constants';
 import { validateTransactionInput } from '../../lib/validation';
-import { monthRange } from '../../lib/dates';
+import { monthRange, addDays, getDayOfWeek } from '../../lib/dates';
 import { MAX_AMOUNT } from '../../lib/money';
+import { BarChartItem } from '../../components/charts';
 import {
   buildTransactionFilterSql,
   TransactionFilterOptions,
@@ -553,3 +554,197 @@ export async function listTransactionsWithCategory(
 
   return db.getAllAsync<TransactionWithCategoryRow>(sql, queryParams);
 }
+
+export interface MonthTotalsResult {
+  income: number;
+  spent: number;
+  incomeCount: number;
+  spentCount: number;
+  transactionCount: number;
+  saved: number;
+  exceedsMax: boolean;
+}
+
+/**
+ * Calculates monthly totals via SQL aggregate:
+ * Income = SUM(non-deleted income transactions)
+ * Spent = SUM(non-deleted expense transactions)
+ * Saved = Income - Spent
+ *
+ * Excludes soft-deleted rows, includes pending local rows.
+ * Exactly matches monthlySummary.
+ */
+export async function monthTotals(
+  db: DbLike,
+  month: string
+): Promise<MonthTotalsResult> {
+  const { start, end } = monthRange(month);
+  const sql = `
+    SELECT
+      COALESCE(SUM(CASE WHEN type = 'income' THEN amount ELSE 0 END), 0) AS income,
+      COALESCE(SUM(CASE WHEN type = 'expense' THEN amount ELSE 0 END), 0) AS spent,
+      COALESCE(SUM(CASE WHEN type = 'income' THEN 1 ELSE 0 END), 0) AS income_count,
+      COALESCE(SUM(CASE WHEN type = 'expense' THEN 1 ELSE 0 END), 0) AS spent_count
+    FROM transactions
+    WHERE date >= ? AND date <= ? AND deleted_at IS NULL;
+  `;
+  const result = await db.getFirstAsync<{
+    income: number;
+    spent: number;
+    income_count: number;
+    spent_count: number;
+  }>(sql, [start, end]);
+
+  const income = result?.income ?? 0;
+  const spent = result?.spent ?? 0;
+  const incomeCount = result?.income_count ?? 0;
+  const spentCount = result?.spent_count ?? 0;
+  const transactionCount = incomeCount + spentCount;
+  const saved = income - spent;
+  const exceedsMax = income > MAX_AMOUNT || spent > MAX_AMOUNT;
+
+  return {
+    income,
+    spent,
+    incomeCount,
+    spentCount,
+    transactionCount,
+    saved,
+    exceedsMax,
+  };
+}
+
+/**
+ * Computes daily expense totals from 'from' to 'to' inclusive via SQL aggregate.
+ * Returns an entry for each date in the window with zeros for empty days.
+ */
+export async function spendingByDay(
+  db: DbLike,
+  from: string,
+  to: string
+): Promise<BarChartItem[]> {
+  const sql = `
+    SELECT
+      date,
+      COALESCE(SUM(amount), 0) AS total_amount
+    FROM transactions
+    WHERE date >= ? AND date <= ? AND type = 'expense' AND deleted_at IS NULL
+    GROUP BY date;
+  `;
+  const rows = await db.getAllAsync<{ date: string; total_amount: number }>(sql, [from, to]);
+  const amountMap: Record<string, number> = {};
+  for (const r of rows) {
+    amountMap[r.date] = r.total_amount;
+  }
+
+  const result: BarChartItem[] = [];
+  let cur = from;
+  while (cur <= to) {
+    const dayInfo = getDayOfWeek(cur);
+    const amount = amountMap[cur] ?? 0;
+    result.push({
+      date: cur,
+      dayInitial: dayInfo.dayInitial,
+      dayName: dayInfo.dayName,
+      amount,
+    });
+    cur = addDays(cur, 1);
+  }
+
+  return result;
+}
+
+export interface TopExpenseCategory {
+  categoryId: string;
+  name: string;
+  icon: string;
+  color: string;
+  amount: number;
+  percent: number;
+}
+
+/**
+ * Retrieves the top expense categories of the selected month by total spending.
+ * Deterministic ordering: total_amount DESC, name ASC.
+ * Excludes soft-deleted rows. Percent calculated against month's total spending.
+ */
+export async function topExpenseCategories(
+  db: DbLike,
+  month: string,
+  limit: number = 3
+): Promise<TopExpenseCategory[]> {
+  const { start, end } = monthRange(month);
+
+  const totalSql = `
+    SELECT COALESCE(SUM(amount), 0) AS total_spent
+    FROM transactions
+    WHERE date >= ? AND date <= ? AND type = 'expense' AND deleted_at IS NULL;
+  `;
+  const totalRow = await db.getFirstAsync<{ total_spent: number }>(totalSql, [start, end]);
+  const totalSpent = totalRow?.total_spent ?? 0;
+
+  if (totalSpent === 0) {
+    return [];
+  }
+
+  const sql = `
+    SELECT
+      t.category_id,
+      COALESCE(c.name, 'Uncategorized') AS name,
+      COALESCE(c.icon, '') AS icon,
+      COALESCE(c.color, '#FFE600') AS color,
+      COALESCE(SUM(t.amount), 0) AS total_amount
+    FROM transactions t
+    LEFT JOIN categories c ON t.category_id = c.id
+    WHERE t.date >= ? AND t.date <= ? AND t.type = 'expense' AND t.deleted_at IS NULL
+    GROUP BY t.category_id, c.name, c.icon, c.color
+    ORDER BY total_amount DESC, name ASC
+    LIMIT ?;
+  `;
+
+  const rows = await db.getAllAsync<{
+    category_id: string;
+    name: string;
+    icon: string;
+    color: string;
+    total_amount: number;
+  }>(sql, [start, end, limit]);
+
+  return rows.map((r) => {
+    const percent = Math.round((r.total_amount / totalSpent) * 100);
+    return {
+      categoryId: r.category_id,
+      name: r.name,
+      icon: r.icon,
+      color: r.color,
+      amount: r.total_amount,
+      percent,
+    };
+  });
+}
+
+/**
+ * Retrieves newest non-deleted transactions for the month (joined with category details).
+ * Ordered by date DESC, then id DESC.
+ */
+export async function recentTransactions(
+  db: DbLike,
+  month: string,
+  limit: number = 5
+): Promise<TransactionWithCategoryRow[]> {
+  const { start, end } = monthRange(month);
+  const sql = `
+    SELECT
+      t.*,
+      COALESCE(c.name, 'Uncategorized') AS category_name,
+      COALESCE(c.icon, '') AS category_icon,
+      COALESCE(c.color, '#FFE600') AS category_color
+    FROM transactions t
+    LEFT JOIN categories c ON t.category_id = c.id
+    WHERE t.date >= ? AND t.date <= ? AND t.deleted_at IS NULL
+    ORDER BY t.date DESC, t.id DESC
+    LIMIT ?;
+  `;
+  return db.getAllAsync<TransactionWithCategoryRow>(sql, [start, end, limit]);
+}
+
